@@ -8,10 +8,6 @@
     {
       "path": "/api/cron/purge-trash",
       "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/email-outbox",
-      "schedule": "*/5 * * * *"
     }
   ]
 }
