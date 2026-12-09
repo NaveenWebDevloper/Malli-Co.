@@ -385,6 +385,7 @@ export async function POST(req: NextRequest) {
           {
             orderNumber,
             customerId,
+            customerEmail: shippingAddress.email.trim().toLowerCase(),
             items: orderItems,
             status: "PENDING",
             paymentStatus: "PENDING",

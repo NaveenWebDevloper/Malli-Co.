@@ -181,6 +181,7 @@ export const PaymentDetailsSchema = new Schema<IPaymentDetails>(
 export interface IOrder extends Document {
   orderNumber: string;
   customerId: mongoose.Types.ObjectId;
+  customerEmail?: string;
   items: IOrderItem[];
   status: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -213,6 +214,7 @@ const OrderSchema = new Schema<IOrder>(
       required: true,
       index: true,
     },
+    customerEmail: { type: String, trim: true, lowercase: true, index: true },
     items: {
       type: [OrderItemSchema],
       required: true,

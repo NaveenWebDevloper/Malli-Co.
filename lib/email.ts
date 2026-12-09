@@ -183,9 +183,10 @@ function orderPayload(order: IOrder, additions: EmailPayload = {}): EmailPayload
 export async function enqueueOrderPaidEmails(order: IOrder, session?: ClientSession) {
   await connectDB();
   const customer = await Customer.findById(order.customerId).select("name email").session(session || null).lean();
+  const customerEmail = order.customerEmail || customer?.email;
   const key = `order:${order.orderNumber}:paid`;
   const customerPayload = orderPayload(order);
-  if (customer?.email) await enqueueEmail({ idempotencyKey: `${key}:customer`, template: "ORDER_PAID_CUSTOMER", recipientEmail: customer.email, recipientName: customer.name || order.shippingAddress.name, payload: customerPayload, session });
+  if (customerEmail) await enqueueEmail({ idempotencyKey: `${key}:customer`, template: "ORDER_PAID_CUSTOMER", recipientEmail: customerEmail, recipientName: customer?.name || order.shippingAddress.name, payload: customerPayload, session });
   const adminPayload = orderPayload(order, { title: `New paid order #${order.orderNumber}`, message: `Payment has been confirmed for ${order.shippingAddress.name}.`, linkUrl: `${getAppUrl()}/admin/orders/${String(order._id)}`, linkLabel: "Review order" });
   await enqueueAdmins("ORDER_PAID_ADMIN", key, adminPayload, customer?.name, session);
 }
@@ -197,22 +198,24 @@ const statusCopy: Record<OrderStatus, string> = {
 export async function enqueueOrderStatusEmail(order: IOrder, status: OrderStatus, note: string | undefined, eventId: string, session?: ClientSession) {
   await connectDB();
   const customer = await Customer.findById(order.customerId).select("name email").session(session || null).lean();
-  if (!customer?.email) return;
+  const customerEmail = order.customerEmail || customer?.email;
+  if (!customerEmail) return;
   const titleByStatus: Record<OrderStatus, string> = { PENDING: "Payment update", PAID: "Payment confirmed", CONFIRMED: "Order confirmed", PACKED: "Your order is packed", SHIPPED: "Your order is on its way", DELIVERED: "Your order was delivered", CANCELLED: "Order cancelled", RETURNED: "Return update" };
   const payload = orderPayload(order, { title: titleByStatus[status], message: note || statusCopy[status], status, trackingNumber: order.trackingDetails?.trackingNumber, courierName: order.trackingDetails?.courierName, linkLabel: "View order details" });
-  await enqueueEmail({ idempotencyKey: `order:${order.orderNumber}:status:${eventId}:customer`, template: "ORDER_STATUS_CUSTOMER", recipientEmail: customer.email, recipientName: customer.name, payload, session });
+  await enqueueEmail({ idempotencyKey: `order:${order.orderNumber}:status:${eventId}:customer`, template: "ORDER_STATUS_CUSTOMER", recipientEmail: customerEmail, recipientName: customer?.name || order.shippingAddress.name, payload, session });
 }
 
 export async function enqueueTrackingUpdateEmail(order: IOrder, session?: ClientSession) {
   await connectDB();
   const customer = await Customer.findById(order.customerId).select("name email").session(session || null).lean();
-  if (!customer?.email) return;
+  const customerEmail = order.customerEmail || customer?.email;
+  if (!customerEmail) return;
   const eventId = order.trackingDetails?.updatedAt?.toISOString() || new Date().toISOString();
   await enqueueEmail({
     idempotencyKey: `order:${order.orderNumber}:tracking:${eventId}:customer`,
     template: "ORDER_TRACKING_CUSTOMER",
-    recipientEmail: customer.email,
-    recipientName: customer.name,
+    recipientEmail: customerEmail,
+    recipientName: customer?.name || order.shippingAddress.name,
     payload: orderPayload(order, { title: "Shipment details updated", message: `Your order${order.trackingDetails?.courierName ? ` is with ${order.trackingDetails.courierName}` : " shipment details have been updated"}.`, trackingNumber: order.trackingDetails?.trackingNumber, courierName: order.trackingDetails?.courierName, linkLabel: "Track your package" }),
     session,
   });
