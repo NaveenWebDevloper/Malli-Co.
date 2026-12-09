@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCart } from "./CartContext";
 import { formatCurrency } from "@/lib/currency";
 import { PriceTag } from "@/components/product/PriceTag";
-import { FREE_SHIPPING_THRESHOLD_PAISE } from "@/lib/constants";
+import { DEFAULT_SHIPPING_SETTINGS } from "@/lib/shipping";
 
 export function CartDrawer() {
   const { cart, isDrawerOpen, closeCart, updateQuantity, removeFromCart, isLoading } =
@@ -16,7 +16,14 @@ export function CartDrawer() {
   const items = cart?.items || [];
   const totals = cart?.totals;
   const subtotal = totals?.subtotalPaise || 0;
-  const neededForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - subtotal);
+  const shippingConfig = cart?.shippingConfig ?? DEFAULT_SHIPPING_SETTINGS;
+  const hasThreshold =
+    shippingConfig.shippingEnabled &&
+    shippingConfig.standardShippingPaise > 0 &&
+    shippingConfig.freeShippingThresholdPaise > 0;
+  const neededForFreeShipping = hasThreshold
+    ? Math.max(0, shippingConfig.freeShippingThresholdPaise - subtotal)
+    : 0;
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">

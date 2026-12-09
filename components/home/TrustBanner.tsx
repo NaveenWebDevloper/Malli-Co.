@@ -1,12 +1,27 @@
 import React from "react";
-import { FREE_SHIPPING_THRESHOLD_PAISE } from "@/lib/constants";
+import {
+  DEFAULT_SHIPPING_SETTINGS,
+  type StoreShippingSettings,
+} from "@/lib/shipping";
 import { formatCurrency } from "@/lib/currency";
 
-export function TrustBanner() {
-  const freeShippingDisplay = formatCurrency(FREE_SHIPPING_THRESHOLD_PAISE).replace(
-    /\.00$/,
-    "",
-  );
+export function TrustBanner({
+  shippingSettings = DEFAULT_SHIPPING_SETTINGS,
+}: {
+  shippingSettings?: StoreShippingSettings;
+}) {
+  const isComplimentaryStorewide =
+    !shippingSettings.shippingEnabled ||
+    shippingSettings.standardShippingPaise <= 0;
+  const hasFreeThreshold =
+    !isComplimentaryStorewide &&
+    shippingSettings.freeShippingThresholdPaise > 0;
+  const freeShippingDisplay = formatCurrency(
+    shippingSettings.freeShippingThresholdPaise,
+  ).replace(/\.00$/, "");
+  const standardShippingDisplay = formatCurrency(
+    shippingSettings.standardShippingPaise,
+  ).replace(/\.00$/, "");
 
   return (
     <section
@@ -36,10 +51,18 @@ export function TrustBanner() {
             </svg>
             <div className="flex flex-col text-left">
               <span className="font-sans font-bold text-xs sm:text-[12.5px] md:text-[13.5px] text-[#10264B] tracking-wide uppercase leading-tight">
-                Free Shipping For
+                {isComplimentaryStorewide
+                  ? "Complimentary Shipping"
+                  : hasFreeThreshold
+                  ? "Free Shipping For"
+                  : "Pan-India Delivery"}
               </span>
               <span className="font-sans font-extrabold text-xs sm:text-[12.5px] md:text-[13.5px] text-[#10264B] tracking-wide uppercase leading-tight">
-                Orders Above {freeShippingDisplay}
+                {isComplimentaryStorewide
+                  ? "On All Store Orders"
+                  : hasFreeThreshold
+                  ? `Orders Above ${freeShippingDisplay}`
+                  : `Flat ${standardShippingDisplay} Fee`}
               </span>
             </div>
           </div>

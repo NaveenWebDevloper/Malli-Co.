@@ -13,6 +13,7 @@ import { connectDB } from "@/lib/db";
 import { Category } from "@/models/Category";
 import { Collection } from "@/models/Collection";
 import { Campaign } from "@/models/Campaign";
+import { getStoreShippingSettings } from "@/lib/settings";
 
 async function getHeaderNavData(): Promise<HeaderNavData> {
   try {
@@ -80,7 +81,11 @@ export default async function StoreLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [session, navData] = await Promise.all([auth(), getHeaderNavData()]);
+  const [session, navData, shippingSettings] = await Promise.all([
+    auth(),
+    getHeaderNavData(),
+    getStoreShippingSettings(),
+  ]);
   const isAdmin = session?.user?.role === "ADMIN";
 
   return (
@@ -102,7 +107,7 @@ export default async function StoreLayout({
             >
               <PageTransitionProvider>{children}</PageTransitionProvider>
             </main>
-            <StoreFooter />
+            <StoreFooter shippingSettings={shippingSettings} />
           </div>
         </SmoothScrollProvider>
       </CartProvider>

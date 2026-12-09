@@ -1,10 +1,18 @@
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { PaymentSettingsForm } from "@/components/admin/PaymentSettingsForm";
-import { getStorePaymentSettings } from "@/lib/settings";
+import { ShippingSettingsForm } from "@/components/admin/ShippingSettingsForm";
+import {
+  getStorePaymentSettings,
+  getStoreShippingSettings,
+} from "@/lib/settings";
+import { formatCurrency } from "@/lib/currency";
 
 export default async function AdminSettingsPage() {
-  const paymentSettings = await getStorePaymentSettings();
+  const [paymentSettings, shippingSettings] = await Promise.all([
+    getStorePaymentSettings(),
+    getStoreShippingSettings(),
+  ]);
   return (
     <div className="space-y-8">
       <div>
@@ -16,8 +24,11 @@ export default async function AdminSettingsPage() {
         </p>
       </div>
 
-      {/* Manual UPI Payment & QR Scanner Settings */}
+      {/* Payment Gateways (Razorpay & Manual UPI) */}
       <PaymentSettingsForm />
+
+      {/* Shipping Charges & Express Delivery */}
+      <ShippingSettingsForm />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Hero Carousel Settings Card */}
@@ -55,11 +66,22 @@ export default async function AdminSettingsPage() {
               Payments & Logistics
             </h2>
             <p className="text-xs text-neutral-500 leading-relaxed dark:text-neutral-400">
-              Razorpay API keys, INR integer paise processing rules, and standard vs. free shipping thresholds (₹2,000 threshold).
+              Razorpay API keys, INR integer paise processing rules, and live shipping charges (
+              {shippingSettings.shippingEnabled && shippingSettings.standardShippingPaise > 0
+                ? `${formatCurrency(shippingSettings.standardShippingPaise)} standard${
+                    shippingSettings.freeShippingThresholdPaise > 0
+                      ? ` / Free ≥ ${formatCurrency(shippingSettings.freeShippingThresholdPaise)}`
+                      : ""
+                  }`
+                : "Complimentary Storewide"}
+              {shippingSettings.expressShippingEnabled
+                ? ` • Express ${formatCurrency(shippingSettings.expressShippingPaise)}`
+                : ""}
+              ).
             </p>
           </div>
 
-          <div className="pt-6">
+          <div className="pt-6 flex flex-wrap items-center gap-3">
             <span
               className={`inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold ${
                 paymentSettings.razorpayActive
@@ -73,6 +95,12 @@ export default async function AdminSettingsPage() {
                 ? "Razorpay Disabled in Settings"
                 : "Razorpay Keys Not Configured"}
             </span>
+            <Link
+              href="/admin/shipping"
+              className="text-xs font-semibold text-neutral-900 underline underline-offset-4 hover:text-neutral-600 dark:text-neutral-100"
+            >
+              Open Shipping Manager →
+            </Link>
           </div>
         </div>
       </div>

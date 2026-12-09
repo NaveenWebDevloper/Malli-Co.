@@ -2,7 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { motion, useScroll, useMotionValueEvent, useReducedMotion } from "motion/react";
+import {
+  motion,
+  useScroll,
+  useMotionValueEvent,
+  useReducedMotion,
+} from "motion/react";
+import { formatCurrency } from "@/lib/currency";
+import type { StoreShippingSettings } from "@/lib/shipping";
 
 export interface ActiveCampaignItem {
   id: string;
@@ -13,17 +20,36 @@ export interface ActiveCampaignItem {
   discountValue: number;
 }
 
+function buildShippingNotice(settings: StoreShippingSettings | null): string {
+  if (!settings) return "";
+  if (!settings.shippingEnabled || settings.standardShippingPaise <= 0) {
+    return "Complimentary Free Shipping on All Orders";
+  }
+  if (settings.freeShippingThresholdPaise > 0) {
+    const thresholdDisplay = formatCurrency(
+      settings.freeShippingThresholdPaise,
+    ).replace(/\.00$/, "");
+    return `Free Shipping on Orders Above ${thresholdDisplay}`;
+  }
+  const flatDisplay = formatCurrency(settings.standardShippingPaise).replace(
+    /\.00$/,
+    "",
+  );
+  return `Standard Delivery ${flatDisplay} (${settings.estimatedDeliveryText})`;
+}
+
 export function AnnouncementBar() {
   const prefersReducedMotion = useReducedMotion();
   const { scrollY } = useScroll();
   const [isHidden, setIsHidden] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(true); // Default true until mounted check
+  const [isDismissed, setIsDismissed] = useState(true);
   const [campaign, setCampaign] = useState<ActiveCampaignItem | null>(null);
+  const [shippingSettings, setShippingSettings] =
+    useState<StoreShippingSettings | null>(null);
   const [timeText, setTimeText] = useState<string>("");
   const clockDriftMs = useRef<number>(0);
   const lastScrollY = useRef(0);
 
-  // Set CSS variable for header offset
   const setBarHeightVar = (heightPx: number) => {
     if (typeof document !== "undefined") {
       document.documentElement.style.setProperty(
@@ -36,31 +62,53 @@ export function AnnouncementBar() {
   useEffect(() => {
     let isMounted = true;
 
-    fetch("/api/campaigns/active")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
+    Promise.allSettled([
+      fetch("/api/campaigns/active").then((res) => (res.ok ? res.json() : null)),
+      fetch("/api/settings/shipping").then((res) => (res.ok ? res.json() : null)),
+    ])
+      .then(([campaignRes, shippingRes]) => {
         if (!isMounted) return;
 
-        if (data?.success && Array.isArray(data.campaigns) && data.campaigns.length > 0) {
-          const topCampaign = data.campaigns[0] as ActiveCampaignItem;
+        const campaignData =
+          campaignRes.status === "fulfilled" ? campaignRes.value : null;
+        const shippingData =
+          shippingRes.status === "fulfilled" ? shippingRes.value : null;
 
-          // Check session storage dismissal
-          const dismissedId = sessionStorage.getItem("malli_dismissed_announcement");
-          if (dismissedId === topCampaign.id) {
-            setIsDismissed(true);
-            setBarHeightVar(0);
-            return;
-          }
+        const loadedShipping: StoreShippingSettings | null =
+          shippingData?.success && shippingData?.settings
+            ? (shippingData.settings as StoreShippingSettings)
+            : null;
+        setShippingSettings(loadedShipping);
 
-          const sNow = data.serverNow || new Date().toISOString();
-          clockDriftMs.current = new Date(sNow).getTime() - Date.now();
-          setCampaign(topCampaign);
-          setIsDismissed(false);
-          setBarHeightVar(36);
-        } else {
+        const topCampaign =
+          campaignData?.success &&
+          Array.isArray(campaignData.campaigns) &&
+          campaignData.campaigns.length > 0
+            ? (campaignData.campaigns[0] as ActiveCampaignItem)
+            : null;
+
+        const announcementId = topCampaign?.id || (loadedShipping ? "shipping_policy" : "");
+        if (!announcementId) {
           setIsDismissed(true);
           setBarHeightVar(0);
+          return;
         }
+
+        const dismissedId = sessionStorage.getItem("malli_dismissed_announcement");
+        if (dismissedId === announcementId) {
+          setIsDismissed(true);
+          setBarHeightVar(0);
+          return;
+        }
+
+        if (topCampaign) {
+          const sNow = campaignData.serverNow || new Date().toISOString();
+          clockDriftMs.current = new Date(sNow).getTime() - Date.now();
+          setCampaign(topCampaign);
+        }
+
+        setIsDismissed(false);
+        setBarHeightVar(36);
       })
       .catch(() => {
         if (isMounted) {
@@ -74,7 +122,6 @@ export function AnnouncementBar() {
     };
   }, []);
 
-  // Countdown timer calculation
   useEffect(() => {
     if (!campaign?.endsAt || isDismissed) return;
 
@@ -86,13 +133,18 @@ export function AnnouncementBar() {
 
       if (diff <= 0) {
         setTimeText("Ended");
-        setIsDismissed(true);
-        setBarHeightVar(0);
+        setCampaign(null);
+        if (!shippingSettings) {
+          setIsDismissed(true);
+          setBarHeightVar(0);
+        }
         return;
       }
 
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const hours = Math.floor(
+        (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60),
+      );
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
       if (days > 0) {
@@ -107,9 +159,8 @@ export function AnnouncementBar() {
     const interval = setInterval(updateCountdown, 1000);
 
     return () => clearInterval(interval);
-  }, [campaign?.endsAt, isDismissed]);
+  }, [campaign?.endsAt, isDismissed, shippingSettings]);
 
-  // Synchronized hide-on-scroll-down behavior matching the floating header
   useMotionValueEvent(scrollY, "change", (latest) => {
     const diff = latest - lastScrollY.current;
     if (latest > 120 && diff > 10) {
@@ -123,23 +174,36 @@ export function AnnouncementBar() {
   const handleDismiss = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (campaign?.id) {
-      sessionStorage.setItem("malli_dismissed_announcement", campaign.id);
-    }
+    const key = campaign?.id || "shipping_policy";
+    sessionStorage.setItem("malli_dismissed_announcement", key);
     setIsDismissed(true);
     setBarHeightVar(0);
   };
 
-  if (isDismissed || !campaign) {
+  if (isDismissed || (!campaign && !shippingSettings)) {
     return null;
   }
 
-  const discountText =
-    campaign.discountKind === "PERCENT"
-      ? `Flat ${campaign.discountValue}% off`
-      : `Flat ₹${campaign.discountValue / 100} off`;
+  const shippingNotice = buildShippingNotice(shippingSettings);
 
-  const bannerText = `${campaign.name}: ${discountText}${timeText ? ` — Ends in ${timeText}` : ""}`;
+  let bannerText = shippingNotice;
+  let targetHref = "/collections";
+
+  if (campaign) {
+    const discountText =
+      campaign.discountKind === "PERCENT"
+        ? `Flat ${campaign.discountValue}% off`
+        : `Flat ₹${campaign.discountValue / 100} off`;
+    const campaignText = `${campaign.name}: ${discountText}${
+      timeText ? ` — Ends in ${timeText}` : ""
+    }`;
+    bannerText = shippingNotice
+      ? `${campaignText}  •  ${shippingNotice}`
+      : campaignText;
+    targetHref = `/sale/${campaign.slug}`;
+  } else if (shippingSettings) {
+    bannerText = `${shippingNotice}  •  Est. Delivery: ${shippingSettings.estimatedDeliveryText}`;
+  }
 
   return (
     <motion.aside
@@ -151,31 +215,30 @@ export function AnnouncementBar() {
       }}
       className="fixed top-0 inset-x-0 z-50 h-[36px] bg-[#10264B] text-white border-b border-white/10 select-none shadow-sm"
       role="region"
-      aria-label="Storewide Promotion Announcement"
+      aria-label="Storewide Promotion & Shipping Announcement"
       aria-live="off"
     >
       <div className="w-full h-full max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-between">
-        <div className="w-6" /> {/* Balance spacer */}
+        <div className="w-6" />
 
         <Link
-          href={`/sale/${campaign.slug}`}
-          className="group inline-flex items-center justify-center gap-2 text-[10.5px] sm:text-[11.5px] font-sans font-semibold uppercase tracking-[0.16em] sm:tracking-[0.20em] text-white/95 hover:text-[#F5B817] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F5B817]"
+          href={targetHref}
+          className="group inline-flex items-center justify-center gap-2 text-[10.5px] sm:text-[11.5px] font-sans font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-white/95 hover:text-[#F5B817] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F5B817] truncate"
         >
-          <span>{bannerText}</span>
+          <span className="truncate">{bannerText}</span>
           <span
-            className="text-xs text-[#F5B817] transition-transform duration-200 group-hover:translate-x-1"
+            className="text-xs text-[#F5B817] transition-transform duration-200 group-hover:translate-x-1 shrink-0"
             aria-hidden="true"
           >
             →
           </span>
         </Link>
 
-        {/* Per-session dismissal button */}
         <button
           type="button"
           onClick={handleDismiss}
-          className="p-1 text-white/50 hover:text-white text-xs transition-colors rounded"
-          aria-label="Dismiss promotion bar"
+          className="p-1 text-white/50 hover:text-white text-xs transition-colors rounded shrink-0 cursor-pointer"
+          aria-label="Dismiss announcement bar"
         >
           ✕
         </button>
@@ -185,4 +248,3 @@ export function AnnouncementBar() {
 }
 
 export default AnnouncementBar;
-

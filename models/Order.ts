@@ -162,6 +162,7 @@ export interface IOrder extends Document {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod?: PaymentMethod;
+  shippingMethod?: "STANDARD" | "EXPRESS";
   paymentDetails?: IPaymentDetails;
   totals: IOrderTotals;
   shippingAddress: IAddress;
@@ -222,6 +223,11 @@ const OrderSchema = new Schema<IOrder>(
       enum: ["RAZORPAY", "MANUAL_UPI"],
       default: "MANUAL_UPI",
       index: true,
+    },
+    shippingMethod: {
+      type: String,
+      enum: ["STANDARD", "EXPRESS"],
+      default: "STANDARD",
     },
     paymentDetails: {
       type: PaymentDetailsSchema,

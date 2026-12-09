@@ -10,9 +10,9 @@ import { validateCouponForSubtotal } from "@/lib/coupons";
 import {
   getOrCreateCart,
   enrichCart,
-  FREE_SHIPPING_THRESHOLD_PAISE,
-  STANDARD_SHIPPING_PAISE,
 } from "@/lib/cart";
+import { getStoreShippingSettings } from "@/lib/settings";
+import { computeShippingPaise } from "@/lib/shipping";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   await connectDB();
   void Product;
-  const { code, items: requestedItems } = parsed.data;
+  const { code, items: requestedItems, shippingMethod = "STANDARD" } = parsed.data;
   const now = new Date();
 
   let subtotalPaise = 0;
@@ -92,11 +92,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const shippingSettings = await getStoreShippingSettings();
+  const effectiveMethod =
+    shippingMethod === "EXPRESS" && shippingSettings.expressShippingEnabled
+      ? "EXPRESS"
+      : "STANDARD";
   const discountedSubtotal = Math.max(0, subtotalPaise - validation.discountPaise);
-  const shippingPaise =
-    discountedSubtotal === 0 || discountedSubtotal >= FREE_SHIPPING_THRESHOLD_PAISE
-      ? 0
-      : STANDARD_SHIPPING_PAISE;
+  const shippingPaise = computeShippingPaise(
+    discountedSubtotal,
+    shippingSettings,
+    effectiveMethod,
+  );
   const taxPaise = Math.round(discountedSubtotal * 0.05);
   const totalPaise = discountedSubtotal + shippingPaise + taxPaise;
 

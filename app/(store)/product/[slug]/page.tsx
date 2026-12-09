@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { getProductBySlug, buildProductJsonLd } from "@/lib/catalog";
 import { ProductDetailView } from "@/components/store/ProductDetailView";
 import { getPersonalizedSimilarProducts } from "@/lib/recommendations";
+import { getStoreShippingSettings } from "@/lib/settings";
 import { SimilarProductsSection } from "@/components/product/SimilarProductsSection";
 import { RecentlyViewedSection } from "@/components/product/RecentlyViewedSection";
 import { RecentlyViewedTracker } from "@/components/product/RecentlyViewedTracker";
@@ -72,18 +73,21 @@ export default async function ProductDetailPage({
   const session = await auth();
   const userId = session?.user?.id;
 
-  // Retrieve personalized recommendations based on category, gender, style, and customer order history
-  const similarProducts = await getPersonalizedSimilarProducts({
-    currentProductId: product._id,
-    currentSlug: product.slug,
-    categoryId: product.category?._id,
-    gender: product.gender,
-    basePricePaise: product.basePricePaise,
-    name: product.name,
-    description: product.description,
-    userId,
-    limit: 8,
-  });
+  // Retrieve personalized recommendations and shipping settings
+  const [similarProducts, shippingSettings] = await Promise.all([
+    getPersonalizedSimilarProducts({
+      currentProductId: product._id,
+      currentSlug: product.slug,
+      categoryId: product.category?._id,
+      gender: product.gender,
+      basePricePaise: product.basePricePaise,
+      name: product.name,
+      description: product.description,
+      userId,
+      limit: 8,
+    }),
+    getStoreShippingSettings(),
+  ]);
 
   const jsonLd = buildProductJsonLd(product, "https://malliandco.com");
 
@@ -94,7 +98,11 @@ export default async function ProductDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <RecentlyViewedTracker slug={product.slug} />
-      <ProductDetailView product={product} initialColor={query?.color} />
+      <ProductDetailView
+        product={product}
+        initialColor={query?.color}
+        shippingSettings={shippingSettings}
+      />
       <SimilarProductsSection
         currentProduct={product}
         initialProducts={similarProducts}

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getStoreShippingSettings } from "@/lib/settings";
+import { formatCurrency } from "@/lib/currency";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Malli & Co. Luxury Menswear & Kids",
@@ -10,8 +14,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function TermsOfServicePage() {
+export default async function TermsOfServicePage() {
   const lastUpdated = "November 10, 2026";
+  const shippingSettings = await getStoreShippingSettings();
+  const isComplimentary =
+    !shippingSettings.shippingEnabled ||
+    shippingSettings.standardShippingPaise <= 0;
+  const hasThreshold =
+    !isComplimentary && shippingSettings.freeShippingThresholdPaise > 0;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#10264B] py-16 px-4 sm:px-6 lg:px-8">
@@ -102,10 +112,27 @@ export default function TermsOfServicePage() {
             </h2>
             <ul className="list-disc list-inside space-y-1.5 ml-2">
               <li>
-                <strong>Complimentary Delivery:</strong> Orders with a merchandise subtotal of ₹1,999 and above qualify for complimentary standard shipping across all serviceable PIN codes in India.
+                <strong>Shipping &amp; Delivery Charges:</strong>{" "}
+                {isComplimentary
+                  ? "All orders currently qualify for complimentary standard shipping across serviceable PIN codes in India."
+                  : hasThreshold
+                  ? `Standard delivery is ${formatCurrency(
+                      shippingSettings.standardShippingPaise,
+                    )}. Orders with a merchandise subtotal of ${formatCurrency(
+                      shippingSettings.freeShippingThresholdPaise,
+                    )} and above qualify for complimentary standard shipping across all serviceable PIN codes in India.`
+                  : `Standard delivery charge of ${formatCurrency(
+                      shippingSettings.standardShippingPaise,
+                    )} applies across serviceable PIN codes in India.`}
               </li>
               <li>
-                <strong>Dispatch Timeline:</strong> Ready-to-wear items are typically dispatched within 24–48 business hours. Delivery timelines range from 2–5 business days depending on destination.
+                <strong>Dispatch Timeline:</strong> Ready-to-wear items are typically dispatched within 24–48 business hours. Estimated delivery: {shippingSettings.estimatedDeliveryText}
+                {shippingSettings.expressShippingEnabled
+                  ? ` (Express priority option: ${formatCurrency(
+                      shippingSettings.expressShippingPaise,
+                    )} — ${shippingSettings.expressDeliveryText})`
+                  : ""}
+                .
               </li>
               <li>
                 <strong>14-Day Complimentary Returns:</strong> Unworn, unwashed garments in their original packaging with all security tags intact may be returned or exchanged within 14 calendar days of delivery.

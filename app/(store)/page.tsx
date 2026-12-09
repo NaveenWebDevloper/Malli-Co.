@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getCatalogProducts } from "@/lib/catalog";
 import { getActiveHeroBanners, getActiveSeasonalBanner } from "@/lib/banners";
 import { getFeaturedCollection } from "@/lib/collections";
+import { getStoreShippingSettings } from "@/lib/settings";
 import { HeroBannerCarousel } from "@/components/home/HeroBannerCarousel";
 import { TrustBanner } from "@/components/home/TrustBanner";
 import { CategoryShowcase } from "@/components/home/CategoryShowcase";
@@ -33,11 +34,12 @@ export const metadata: Metadata = {
 };
 
 export default async function StoreHomePage() {
-  const [banners, seasonalBanner, featuredCollection, { products }] = await Promise.all([
+  const [banners, seasonalBanner, featuredCollection, { products }, shippingSettings] = await Promise.all([
     getActiveHeroBanners(),
     getActiveSeasonalBanner(),
     getFeaturedCollection(),
     getCatalogProducts({ limit: 10 }),
+    getStoreShippingSettings(),
   ]);
 
   const structuredData = {
@@ -70,7 +72,7 @@ export default async function StoreHomePage() {
       <HeroBannerCarousel banners={banners} />
 
       {/* Trust & Guarantee Strip (Flush below hero banner with zero gaps) */}
-      <TrustBanner />
+      <TrustBanner shippingSettings={shippingSettings} />
 
       {/* 2. Shop by Category & Dual Feature Collection Banners */}
       <CategoryShowcase />

@@ -8,16 +8,21 @@ import { useCart } from "./CartContext";
 import type { DetailedProduct } from "@/lib/catalog";
 import { getColorHex, isLightColor, parseColorComponents } from "@/lib/colors";
 import { formatCurrency } from "@/lib/currency";
-import { FREE_SHIPPING_THRESHOLD_PAISE } from "@/lib/constants";
+import {
+  DEFAULT_SHIPPING_SETTINGS,
+  type StoreShippingSettings,
+} from "@/lib/shipping";
 import { SizeGuideModal } from "./SizeGuideModal";
 import { WishlistButton } from "@/components/product/WishlistButton";
 
 export function ProductDetailView({
   product,
   initialColor,
+  shippingSettings = DEFAULT_SHIPPING_SETTINGS,
 }: {
   product: DetailedProduct;
   initialColor?: string;
+  shippingSettings?: StoreShippingSettings;
 }) {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -289,10 +294,21 @@ export function ProductDetailView({
     }
   };
 
-  const freeShippingDisplay = formatCurrency(FREE_SHIPPING_THRESHOLD_PAISE).replace(
-    /\.00$/,
-    "",
-  );
+  const freeShippingDisplay = formatCurrency(
+    shippingSettings.freeShippingThresholdPaise,
+  ).replace(/\.00$/, "");
+  const standardShippingDisplay = formatCurrency(
+    shippingSettings.standardShippingPaise,
+  ).replace(/\.00$/, "");
+  const expressShippingDisplay = formatCurrency(
+    shippingSettings.expressShippingPaise,
+  ).replace(/\.00$/, "");
+  const isComplimentaryStorewide =
+    !shippingSettings.shippingEnabled ||
+    shippingSettings.standardShippingPaise <= 0;
+  const hasFreeThreshold =
+    !isComplimentaryStorewide &&
+    shippingSettings.freeShippingThresholdPaise > 0;
 
   const topLeftBadgeText = isOutOfStock
     ? "Sold Out"
@@ -830,39 +846,73 @@ export function ProductDetailView({
             </div>
 
             {/* STORE DELIVERY & RETURNS POLICY STRIP */}
-            <div className="border-t border-neutral-200/90 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-neutral-700 font-medium">
-              <div className="flex items-center gap-2.5">
-                <svg
-                  className="w-4 h-4 text-[#10264B] flex-shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"
-                  />
-                </svg>
-                <span>Free Shipping on orders above {freeShippingDisplay}</span>
+            <div className="border-t border-neutral-200/90 pt-4 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-neutral-700 font-medium">
+                <div className="flex items-start gap-2.5">
+                  <svg
+                    className="w-4 h-4 text-[#10264B] flex-shrink-0 mt-0.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"
+                    />
+                  </svg>
+                  <span>
+                    {isComplimentaryStorewide
+                      ? "Complimentary Free Shipping on all orders"
+                      : hasFreeThreshold
+                      ? `Free Shipping on orders above ${freeShippingDisplay}`
+                      : `Standard Shipping: ${standardShippingDisplay}`}
+                  </span>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <svg
+                    className="w-4 h-4 text-[#10264B] flex-shrink-0 mt-0.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+                    />
+                  </svg>
+                  <span>Easy 14-Day Returns &amp; Exchanges</span>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <svg
-                  className="w-4 h-4 text-[#10264B] flex-shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-                  />
-                </svg>
-                <span>Easy 14-Day Returns &amp; Exchanges</span>
+              {/* Shipping Charge Details Info Box */}
+              <div className="rounded-xl bg-[#F8FAFC] border border-neutral-200/80 px-3.5 py-2.5 text-[11px] text-neutral-600 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <strong className="text-[#10264B]">Shipping Charges:</strong>{" "}
+                    {isComplimentaryStorewide
+                      ? "Free on every order"
+                      : hasFreeThreshold
+                      ? `${standardShippingDisplay} below ${freeShippingDisplay} • Free at ${freeShippingDisplay}+`
+                      : `${standardShippingDisplay} flat standard shipping`}
+                  </span>
+                  <span className="font-semibold text-[#10264B]">
+                    Est. Delivery: {shippingSettings.estimatedDeliveryText}
+                  </span>
+                </div>
+                {shippingSettings.expressShippingEnabled && (
+                  <p className="text-neutral-500">
+                    Express priority dispatch available at checkout:{" "}
+                    <strong className="text-[#10264B]">
+                      {expressShippingDisplay}
+                    </strong>{" "}
+                    ({shippingSettings.expressDeliveryText})
+                  </p>
+                )}
               </div>
             </div>
 

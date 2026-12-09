@@ -6,6 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "./CartContext";
 import { formatCurrency } from "@/lib/currency";
+import {
+  DEFAULT_SHIPPING_SETTINGS,
+  computeShippingPaise,
+} from "@/lib/shipping";
 import { cn } from "@/lib/utils";
 
 const INDIAN_STATES = [
@@ -99,6 +103,9 @@ export function CheckoutView({ initialCustomer }: CheckoutViewProps = {}) {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<
     "MANUAL_UPI" | "RAZORPAY"
   >("RAZORPAY");
+  const [selectedShippingMethod, setSelectedShippingMethod] = useState<
+    "STANDARD" | "EXPRESS"
+  >("STANDARD");
 
   const [pendingRazorpayOrder, setPendingRazorpayOrder] = useState<{
     orderNumber: string;
@@ -152,19 +159,35 @@ export function CheckoutView({ initialCustomer }: CheckoutViewProps = {}) {
 
   const items = cart?.items || [];
   const totals = cart?.totals;
-  const effectiveTotals = appliedCoupon?.updatedTotals
+  const shippingConfig = cart?.shippingConfig ?? DEFAULT_SHIPPING_SETTINGS;
+  const effectiveShippingMethod: "STANDARD" | "EXPRESS" =
+    selectedShippingMethod === "EXPRESS" && shippingConfig.expressShippingEnabled
+      ? "EXPRESS"
+      : "STANDARD";
+  const payableMerchandisePaise = appliedCoupon?.updatedTotals
+    ? appliedCoupon.updatedTotals.subtotalPaise
+    : totals?.subtotalPaise ?? 0;
+  const computedShippingPaise = computeShippingPaise(
+    payableMerchandisePaise,
+    shippingConfig,
+    effectiveShippingMethod,
+  );
+  const effectiveTaxPaise = appliedCoupon?.updatedTotals
+    ? appliedCoupon.updatedTotals.taxPaise
+    : totals?.taxPaise ?? 0;
+
+  const effectiveTotals = totals
     ? {
-        subtotalPaise: appliedCoupon.updatedTotals.subtotalPaise,
-        shippingPaise: appliedCoupon.updatedTotals.shippingPaise,
-        taxPaise: appliedCoupon.updatedTotals.taxPaise,
-        discountPaise: (totals?.discountPaise || 0) + appliedCoupon.updatedTotals.couponDiscountPaise,
-        couponDiscountPaise: appliedCoupon.updatedTotals.couponDiscountPaise,
-        totalPaise: appliedCoupon.updatedTotals.totalPaise,
-      }
-    : totals
-    ? {
-        ...totals,
-        couponDiscountPaise: 0,
+        subtotalPaise: payableMerchandisePaise,
+        shippingPaise: computedShippingPaise,
+        taxPaise: effectiveTaxPaise,
+        discountPaise:
+          (totals?.discountPaise || 0) +
+          (appliedCoupon?.updatedTotals?.couponDiscountPaise || 0),
+        couponDiscountPaise:
+          appliedCoupon?.updatedTotals?.couponDiscountPaise || 0,
+        totalPaise:
+          payableMerchandisePaise + computedShippingPaise + effectiveTaxPaise,
       }
     : undefined;
 
@@ -184,6 +207,7 @@ export function CheckoutView({ initialCustomer }: CheckoutViewProps = {}) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code: clean,
+          shippingMethod: effectiveShippingMethod,
           items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
         }),
       });
@@ -485,6 +509,7 @@ export function CheckoutView({ initialCustomer }: CheckoutViewProps = {}) {
             postalCode: formData.postalCode.trim().replace(/\s+/g, ""),
           },
           paymentMethod: selectedPaymentMethod,
+          shippingMethod: effectiveShippingMethod,
           ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
           saveAddress: saveAddress,
         }),
@@ -891,10 +916,121 @@ export function CheckoutView({ initialCustomer }: CheckoutViewProps = {}) {
               </div>
             </div>
 
+            {/* Delivery Speed Tier */}
+            <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm space-y-4">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                2. Delivery Speed &amp; Shipping Details
+              </h2>
+
+              <div className="space-y-3">
+                {/* Standard Shipping */}
+                <div
+                  onClick={() => setSelectedShippingMethod("STANDARD")}
+                  className={cn(
+                    "p-4 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-3",
+                    effectiveShippingMethod === "STANDARD"
+                      ? "border-[#10264B] bg-[#F8FAFC] shadow-sm"
+                      : "border-neutral-200 hover:border-[#10264B]/40 bg-white",
+                  )}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={cn(
+                        "w-4 h-4 rounded-full mt-0.5 flex items-center justify-center text-[9px] font-bold transition-colors",
+                        effectiveShippingMethod === "STANDARD"
+                          ? "bg-[#10264B] text-[#F5B817]"
+                          : "border border-neutral-300 bg-white",
+                      )}
+                    >
+                      {effectiveShippingMethod === "STANDARD" ? "✓" : ""}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-[#10264B]">
+                        Standard Delivery
+                      </p>
+                      <p className="text-[11px] text-neutral-500 mt-0.5">
+                        {shippingConfig.estimatedDeliveryText}
+                        {shippingConfig.shippingEnabled &&
+                        shippingConfig.standardShippingPaise > 0 &&
+                        shippingConfig.freeShippingThresholdPaise > 0
+                          ? ` • Free at ${formatCurrency(
+                              shippingConfig.freeShippingThresholdPaise,
+                            )}+`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-extrabold text-[#10264B] flex-shrink-0">
+                    {computeShippingPaise(
+                      payableMerchandisePaise,
+                      shippingConfig,
+                      "STANDARD",
+                    ) === 0 ? (
+                      <span className="text-emerald-700">Free</span>
+                    ) : (
+                      formatCurrency(
+                        computeShippingPaise(
+                          payableMerchandisePaise,
+                          shippingConfig,
+                          "STANDARD",
+                        ),
+                      )
+                    )}
+                  </span>
+                </div>
+
+                {/* Express Shipping Option */}
+                {shippingConfig.expressShippingEnabled && (
+                  <div
+                    onClick={() => setSelectedShippingMethod("EXPRESS")}
+                    className={cn(
+                      "p-4 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-3",
+                      effectiveShippingMethod === "EXPRESS"
+                        ? "border-[#10264B] bg-[#F8FAFC] shadow-sm"
+                        : "border-neutral-200 hover:border-[#10264B]/40 bg-white",
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={cn(
+                          "w-4 h-4 rounded-full mt-0.5 flex items-center justify-center text-[9px] font-bold transition-colors",
+                          effectiveShippingMethod === "EXPRESS"
+                            ? "bg-[#10264B] text-[#F5B817]"
+                            : "border border-neutral-300 bg-white",
+                        )}
+                      >
+                        {effectiveShippingMethod === "EXPRESS" ? "✓" : ""}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-bold text-[#10264B]">
+                            Express Priority Delivery
+                          </p>
+                          <span className="text-[9px] font-bold uppercase tracking-wider bg-[#F5B817]/25 text-[#10264B] px-2 py-0.5 rounded">
+                            Fastest
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-neutral-500 mt-0.5">
+                          {shippingConfig.expressDeliveryText}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-extrabold text-[#10264B] flex-shrink-0">
+                      {shippingConfig.expressShippingPaise === 0 ? (
+                        <span className="text-emerald-700">Free</span>
+                      ) : (
+                        formatCurrency(shippingConfig.expressShippingPaise)
+                      )}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Payment Method */}
             <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm space-y-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-                2. Select Payment Method
+                3. Select Payment Method
               </h2>
 
               <div className="space-y-3">
@@ -1130,7 +1266,28 @@ export function CheckoutView({ initialCustomer }: CheckoutViewProps = {}) {
                   </div>
                 )}
                 <div className="flex justify-between text-neutral-600">
-                  <span>Shipping</span>
+                  <div>
+                    <span>
+                      Shipping (
+                      {effectiveShippingMethod === "EXPRESS" ? "Express" : "Standard"})
+                    </span>
+                    <span className="block text-[10px] text-neutral-400">
+                      {effectiveShippingMethod === "EXPRESS"
+                        ? shippingConfig.expressDeliveryText
+                        : !shippingConfig.shippingEnabled ||
+                          shippingConfig.standardShippingPaise <= 0
+                        ? `Complimentary • ${shippingConfig.estimatedDeliveryText}`
+                        : shippingConfig.freeShippingThresholdPaise > 0
+                        ? `Free ≥ ${formatCurrency(
+                            shippingConfig.freeShippingThresholdPaise,
+                          )} (else ${formatCurrency(
+                            shippingConfig.standardShippingPaise,
+                          )}) • ${shippingConfig.estimatedDeliveryText}`
+                        : `Flat ${formatCurrency(
+                            shippingConfig.standardShippingPaise,
+                          )} • ${shippingConfig.estimatedDeliveryText}`}
+                    </span>
+                  </div>
                   <span className="font-semibold text-[#10264B]">
                     {effectiveTotals.shippingPaise === 0
                       ? "Complimentary"

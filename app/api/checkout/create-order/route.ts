@@ -9,13 +9,13 @@ import { Variant } from "../../../../models/Variant.ts";
 import { Customer } from "../../../../models/Customer.ts";
 import { Cart } from "../../../../models/Cart.ts";
 import { CheckoutPayloadSchema } from "../../../../lib/validations/cart.ts";
-import {
-  FREE_SHIPPING_THRESHOLD_PAISE,
-  STANDARD_SHIPPING_PAISE,
-} from "../../../../lib/cart.ts";
 import { getActiveCampaigns, resolvePrice } from "../../../../lib/pricing.ts";
 import { releaseExpiredOrders } from "../../../../lib/orders.ts";
-import { getStorePaymentSettings } from "../../../../lib/settings.ts";
+import {
+  getStorePaymentSettings,
+  getStoreShippingSettings,
+} from "../../../../lib/settings.ts";
+import { computeShippingPaise } from "../../../../lib/shipping.ts";
 import { validateCouponForSubtotal } from "../../../../lib/coupons.ts";
 import { Coupon } from "../../../../models/Coupon.ts";
 
@@ -45,13 +45,23 @@ export async function POST(req: NextRequest) {
     items: requestedItems,
     shippingAddress,
     paymentMethod = "MANUAL_UPI",
+    shippingMethod = "STANDARD",
     couponCode,
     saveAddress,
     notes,
   } = parsed.data;
 
-  // Enforce server-configured payment gateway activation before creating reservations
-  const paymentSettings = await getStorePaymentSettings();
+  // Enforce server-configured payment & shipping activation before creating reservations
+  const [paymentSettings, shippingSettings] = await Promise.all([
+    getStorePaymentSettings(),
+    getStoreShippingSettings(),
+  ]);
+  if (shippingMethod === "EXPRESS" && !shippingSettings.expressShippingEnabled) {
+    return NextResponse.json(
+      { error: "Express priority shipping is not currently available." },
+      { status: 400 },
+    );
+  }
   if (paymentMethod === "RAZORPAY" && !paymentSettings.razorpayActive) {
     return NextResponse.json(
       { error: "Razorpay payment gateway is currently disabled or not configured." },
@@ -212,11 +222,11 @@ export async function POST(req: NextRequest) {
   }
 
   const payableSubtotalPaise = Math.max(0, subtotalPaise - couponDiscountPaise);
-
-  const shippingPaise =
-    payableSubtotalPaise >= FREE_SHIPPING_THRESHOLD_PAISE
-      ? 0
-      : STANDARD_SHIPPING_PAISE;
+  const shippingPaise = computeShippingPaise(
+    payableSubtotalPaise,
+    shippingSettings,
+    shippingMethod,
+  );
 
   // 5% GST computed strictly on final discounted selling price
   const taxPaise = Math.round(payableSubtotalPaise * 0.05);
@@ -379,6 +389,7 @@ export async function POST(req: NextRequest) {
             status: "PENDING",
             paymentStatus: "PENDING",
             paymentMethod,
+            shippingMethod,
             paymentDetails: {
               method: paymentMethod,
             },

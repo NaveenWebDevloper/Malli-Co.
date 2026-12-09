@@ -5,6 +5,12 @@ import { Cart, type ICart } from "../models/Cart.ts";
 import { Variant } from "../models/Variant.ts";
 import { Product } from "../models/Product.ts";
 import { getActiveCampaigns, resolvePrice } from "./pricing.ts";
+import { getStoreShippingSettings } from "./settings.ts";
+import {
+  DEFAULT_SHIPPING_SETTINGS,
+  computeShippingPaise,
+  type StoreShippingSettings,
+} from "./shipping.ts";
 
 export interface PopulatedCartItem {
   variantId: string;
@@ -42,6 +48,7 @@ export interface EnrichedCart {
   userId?: string | null;
   items: PopulatedCartItem[];
   totals: CalculatedCartTotals;
+  shippingConfig?: StoreShippingSettings;
   itemCount: number;
   hasOutOfStockItems: boolean;
   notices: string[];
@@ -60,7 +67,10 @@ export { FREE_SHIPPING_THRESHOLD_PAISE, STANDARD_SHIPPING_PAISE };
  * - Computed exclusively server-side
  * - Integer paise only
  */
-export function computeCartTotals(items: PopulatedCartItem[]): CalculatedCartTotals {
+export function computeCartTotals(
+  items: PopulatedCartItem[],
+  shippingConfig: Partial<StoreShippingSettings> = DEFAULT_SHIPPING_SETTINGS,
+): CalculatedCartTotals {
   let subtotalPaise = 0;
   let discountPaise = 0;
 
@@ -73,10 +83,7 @@ export function computeCartTotals(items: PopulatedCartItem[]): CalculatedCartTot
     }
   }
 
-  const shippingPaise =
-    subtotalPaise === 0 || subtotalPaise >= FREE_SHIPPING_THRESHOLD_PAISE
-      ? 0
-      : STANDARD_SHIPPING_PAISE;
+  const shippingPaise = computeShippingPaise(subtotalPaise, shippingConfig);
 
   // 5% GST on discounted apparel subtotal
   const taxPaise = Math.round(subtotalPaise * 0.05);
@@ -170,6 +177,7 @@ export async function getOrCreateCart(params: {
  */
 export async function enrichCart(cartDoc: ICart): Promise<EnrichedCart> {
   await connectDB();
+  const shippingConfig = await getStoreShippingSettings();
 
   if (cartDoc.items.length === 0) {
     return {
@@ -177,7 +185,8 @@ export async function enrichCart(cartDoc: ICart): Promise<EnrichedCart> {
       cartToken: cartDoc.cartToken,
       userId: cartDoc.userId?.toString() || null,
       items: [],
-      totals: computeCartTotals([]),
+      totals: computeCartTotals([], shippingConfig),
+      shippingConfig,
       itemCount: 0,
       hasOutOfStockItems: false,
       notices: [],
@@ -354,7 +363,7 @@ export async function enrichCart(cartDoc: ICart): Promise<EnrichedCart> {
     }
   }
 
-  const totals = computeCartTotals(populatedItems);
+  const totals = computeCartTotals(populatedItems, shippingConfig);
 
   return {
     _id: cartDoc._id.toString(),
@@ -362,6 +371,7 @@ export async function enrichCart(cartDoc: ICart): Promise<EnrichedCart> {
     userId: cartDoc.userId?.toString() || null,
     items: populatedItems,
     totals,
+    shippingConfig,
     itemCount: totalCount,
     hasOutOfStockItems: hasOutOfStock,
     notices: Array.from(new Set(notices)),

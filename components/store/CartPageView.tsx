@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "./CartContext";
 import { formatCurrency } from "@/lib/currency";
-import { FREE_SHIPPING_THRESHOLD_PAISE } from "@/lib/constants";
+import { DEFAULT_SHIPPING_SETTINGS } from "@/lib/shipping";
 
 export function CartPageView() {
   const { cart, updateQuantity, removeFromCart, isLoading } = useCart();
@@ -68,12 +68,21 @@ export function CartPageView() {
     );
   }
 
+  const shippingConfig = cart?.shippingConfig ?? DEFAULT_SHIPPING_SETTINGS;
+  const hasFreeThreshold =
+    shippingConfig.shippingEnabled &&
+    shippingConfig.standardShippingPaise > 0 &&
+    shippingConfig.freeShippingThresholdPaise > 0;
+  const isComplimentaryStorewide =
+    !shippingConfig.shippingEnabled || shippingConfig.standardShippingPaise <= 0;
+
   const baseMerchandisePaise = totals
     ? totals.subtotalPaise + totals.discountPaise
     : 0;
-  const neededForFreeShipping = totals
-    ? Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - totals.subtotalPaise)
-    : 0;
+  const neededForFreeShipping =
+    totals && hasFreeThreshold
+      ? Math.max(0, shippingConfig.freeShippingThresholdPaise - totals.subtotalPaise)
+      : 0;
 
   return (
     <div className="space-y-6">
@@ -86,18 +95,33 @@ export function CartPageView() {
           </span>
         </h1>
 
-        {neededForFreeShipping > 0 ? (
+        {isComplimentaryStorewide ? (
+          <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1.5">
+            <span>✓</span>
+            <span>Complimentary Free Shipping on all orders</span>
+          </p>
+        ) : hasFreeThreshold && neededForFreeShipping > 0 ? (
           <p className="text-xs font-medium text-neutral-600">
             Add{" "}
             <strong className="font-bold text-[#10264B]">
               {formatCurrency(neededForFreeShipping)}
             </strong>{" "}
-            more for <strong className="text-emerald-700">Free Shipping</strong>
+            more for <strong className="text-emerald-700">Free Shipping</strong>{" "}
+            <span className="text-neutral-400">
+              (Standard: {formatCurrency(shippingConfig.standardShippingPaise)})
+            </span>
           </p>
-        ) : (
+        ) : hasFreeThreshold ? (
           <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1.5">
             <span>✓</span>
             <span>You qualify for Free Shipping</span>
+          </p>
+        ) : (
+          <p className="text-xs font-medium text-neutral-600">
+            Standard Shipping:{" "}
+            <strong className="text-[#10264B]">
+              {formatCurrency(shippingConfig.standardShippingPaise)}
+            </strong>
           </p>
         )}
       </div>
@@ -355,6 +379,48 @@ export function CartPageView() {
                   <span>Total</span>
                   <span>{formatCurrency(totals.totalPaise)}</span>
                 </div>
+              </div>
+
+              {/* Shipping Charge Details Breakdown */}
+              <div className="rounded-xl bg-[#F8FAFC] border border-neutral-200/80 p-3.5 space-y-1.5 text-[11px] text-neutral-600">
+                <p className="font-bold uppercase tracking-wider text-[10px] text-[#10264B]">
+                  Shipping Charge Details
+                </p>
+                {isComplimentaryStorewide ? (
+                  <p>
+                    <strong className="text-emerald-700">Complimentary Shipping:</strong>{" "}
+                    Free standard delivery applied to every order.
+                  </p>
+                ) : (
+                  <p>
+                    Standard delivery is{" "}
+                    <strong className="text-[#10264B]">
+                      {formatCurrency(shippingConfig.standardShippingPaise)}
+                    </strong>
+                    {hasFreeThreshold
+                      ? `, and Free on orders of ${formatCurrency(
+                          shippingConfig.freeShippingThresholdPaise,
+                        )} or above.`
+                      : "."}
+                  </p>
+                )}
+                {shippingConfig.expressShippingEnabled && (
+                  <p>
+                    Express priority delivery available at checkout:{" "}
+                    <strong className="text-[#10264B]">
+                      {formatCurrency(shippingConfig.expressShippingPaise)}
+                    </strong>{" "}
+                    ({shippingConfig.expressDeliveryText})
+                  </p>
+                )}
+                <p className="text-neutral-500">
+                  Est. Delivery: <strong className="text-[#10264B]">{shippingConfig.estimatedDeliveryText}</strong>
+                </p>
+                {shippingConfig.shippingPolicyNote && (
+                  <p className="text-neutral-500 leading-relaxed">
+                    {shippingConfig.shippingPolicyNote}
+                  </p>
+                )}
               </div>
             </div>
 

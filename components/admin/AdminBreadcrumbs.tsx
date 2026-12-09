@@ -17,6 +17,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/admin/orders": "Orders",
   "/admin/customers": "Customers",
   "/admin/hero": "Hero Lookbook",
+  "/admin/shipping": "Shipping & Delivery",
   "/admin/settings": "Settings",
 };
 

@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { StoreTrustBar } from "./StoreTrustBar";
+import type { StoreShippingSettings } from "@/lib/shipping";
 
-export function StoreFooter() {
+export function StoreFooter({
+  shippingSettings,
+}: {
+  shippingSettings?: StoreShippingSettings;
+}) {
   return (
     <>
-      <StoreTrustBar />
+      <StoreTrustBar shippingSettings={shippingSettings} />
       <footer className="bg-[#0B1B36] text-neutral-200 border-t border-[#10264B] font-sans">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10">

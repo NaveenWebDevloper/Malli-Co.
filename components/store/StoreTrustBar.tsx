@@ -1,12 +1,27 @@
 import React from "react";
-import { FREE_SHIPPING_THRESHOLD_PAISE } from "@/lib/constants";
+import {
+  DEFAULT_SHIPPING_SETTINGS,
+  type StoreShippingSettings,
+} from "@/lib/shipping";
 import { formatCurrency } from "@/lib/currency";
 
-export function StoreTrustBar() {
-  const freeShippingDisplay = formatCurrency(FREE_SHIPPING_THRESHOLD_PAISE).replace(
-    /\.00$/,
-    "",
-  );
+export function StoreTrustBar({
+  shippingSettings = DEFAULT_SHIPPING_SETTINGS,
+}: {
+  shippingSettings?: StoreShippingSettings;
+}) {
+  const isComplimentaryStorewide =
+    !shippingSettings.shippingEnabled ||
+    shippingSettings.standardShippingPaise <= 0;
+  const hasFreeThreshold =
+    !isComplimentaryStorewide &&
+    shippingSettings.freeShippingThresholdPaise > 0;
+  const freeShippingDisplay = formatCurrency(
+    shippingSettings.freeShippingThresholdPaise,
+  ).replace(/\.00$/, "");
+  const standardShippingDisplay = formatCurrency(
+    shippingSettings.standardShippingPaise,
+  ).replace(/\.00$/, "");
 
   return (
     <section
@@ -35,10 +50,18 @@ export function StoreTrustBar() {
             </svg>
             <div className="flex flex-col text-left">
               <span className="text-[11px] sm:text-[12px] font-bold uppercase tracking-wider text-[#10264B] leading-tight">
-                Free Shipping For
+                {isComplimentaryStorewide
+                  ? "Complimentary Shipping"
+                  : hasFreeThreshold
+                  ? "Free Shipping For"
+                  : "Pan-India Delivery"}
               </span>
               <span className="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wider text-[#10264B] leading-tight">
-                Orders Above {freeShippingDisplay}
+                {isComplimentaryStorewide
+                  ? "On All Store Orders"
+                  : hasFreeThreshold
+                  ? `Orders Above ${freeShippingDisplay}`
+                  : `Flat ${standardShippingDisplay} Fee`}
               </span>
             </div>
           </div>

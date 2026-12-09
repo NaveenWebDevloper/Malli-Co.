@@ -79,6 +79,7 @@ export const ValidateCouponPayloadSchema = z.object({
     .toUpperCase()
     .min(1, "Please enter a coupon code")
     .max(40),
+  shippingMethod: z.enum(["STANDARD", "EXPRESS"]).optional().default("STANDARD"),
   items: z
     .array(
       z.object({
