@@ -1,23 +1,30 @@
 import React from "react";
+import { FREE_SHIPPING_THRESHOLD_PAISE } from "@/lib/constants";
+import { formatCurrency } from "@/lib/currency";
 
 export function TrustBanner() {
+  const freeShippingDisplay = formatCurrency(FREE_SHIPPING_THRESHOLD_PAISE).replace(
+    /\.00$/,
+    "",
+  );
+
   return (
     <section
-      className="w-full bg-[#EFECE6] border-b border-[#D8D2C5]/90 my-0 py-2.5 sm:py-3 flex items-center justify-center select-none flex-shrink-0"
+      className="w-full bg-white border-b border-neutral-200/80 my-0 py-2.5 sm:py-3 flex items-center justify-center select-none flex-shrink-0"
       style={{
         minHeight: "var(--trust-banner-height, 60px)",
       }}
       aria-label="Service Guarantees"
     >
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 md:gap-8 items-center justify-between divide-y sm:divide-y-0 sm:divide-x divide-[#D0C9BA]/80">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 md:gap-8 items-center justify-between divide-y sm:divide-y-0 sm:divide-x divide-neutral-200/80">
           {/* Badge 1: Free Shipping */}
           <div className="flex items-center justify-center gap-3 sm:gap-3.5 pt-2 sm:pt-0 sm:px-4">
             <svg
-              className="w-6 h-6 sm:w-7 sm:h-7 text-[#10264B] flex-shrink-0"
+              className="w-6 h-6 sm:w-7 sm:h-7 text-[#F5B817] flex-shrink-0"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.9"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
@@ -32,7 +39,7 @@ export function TrustBanner() {
                 Free Shipping For
               </span>
               <span className="font-sans font-extrabold text-xs sm:text-[12.5px] md:text-[13.5px] text-[#10264B] tracking-wide uppercase leading-tight">
-                Orders Above ₹599
+                Orders Above {freeShippingDisplay}
               </span>
             </div>
           </div>
@@ -40,10 +47,10 @@ export function TrustBanner() {
           {/* Badge 2: On Time Delivery */}
           <div className="flex items-center justify-center gap-3 sm:gap-3.5 pt-3 sm:pt-0 sm:px-4">
             <svg
-              className="w-6 h-6 sm:w-7 sm:h-7 text-[#10264B] flex-shrink-0"
+              className="w-6 h-6 sm:w-7 sm:h-7 text-[#F5B817] flex-shrink-0"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.9"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
@@ -66,10 +73,10 @@ export function TrustBanner() {
           {/* Badge 3: 100% Secure Payment */}
           <div className="flex items-center justify-center gap-3 sm:gap-3.5 pt-3 sm:pt-0 sm:px-4">
             <svg
-              className="w-6 h-6 sm:w-7 sm:h-7 text-[#10264B] flex-shrink-0"
+              className="w-6 h-6 sm:w-7 sm:h-7 text-[#F5B817] flex-shrink-0"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.9"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >

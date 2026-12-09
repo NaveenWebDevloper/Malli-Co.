@@ -14,7 +14,10 @@ export async function GET() {
         storeUpiName: settings.storeUpiName,
         storeUpiQrImage: settings.storeUpiQrImage,
         storeUpiInstructions: settings.storeUpiInstructions,
-        razorpayAvailable: settings.razorpayAvailable,
+        razorpayAvailable: settings.razorpayActive,
+        razorpayEnabled: settings.razorpayEnabled,
+        razorpayKeyId: settings.razorpayKeyId,
+        razorpayMode: settings.razorpayMode,
       },
     });
   } catch (err) {

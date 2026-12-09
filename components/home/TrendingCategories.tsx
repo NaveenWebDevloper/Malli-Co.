@@ -64,7 +64,7 @@ export function TrendingCategories({ initialCategories }: TrendingCategoriesProp
         className="relative isolate min-h-[760px] sm:min-h-[820px] lg:min-h-[880px] overflow-hidden pt-28 sm:pt-36 pb-28 sm:pb-36 text-white"
         style={{
           background:
-            "linear-gradient(180deg, #FBF9F5 0%, rgba(251,249,245,0.98) 5%, rgba(246,243,237,0.92) 10%, rgba(235,230,222,0.82) 16%, rgba(215,208,198,0.70) 22%, rgba(175,166,160,0.55) 28%, rgba(120,112,118,0.45) 35%, rgba(70,62,75,0.65) 42%, rgba(35,30,42,0.88) 48%, #0e0d14 55%, #0e0d14 65%, rgba(35,30,42,0.88) 72%, rgba(70,62,75,0.65) 78%, rgba(120,112,118,0.45) 83%, rgba(175,166,160,0.55) 87%, rgba(215,208,198,0.70) 90%, rgba(235,230,222,0.82) 93%, rgba(246,243,237,0.92) 96%, rgba(251,249,245,0.98) 98%, #FBF9F5 100%)",
+            "linear-gradient(180deg, #F8FAFC 0%, rgba(248,250,252,0.95) 8%, rgba(203,213,225,0.75) 18%, rgba(71,85,105,0.65) 30%, rgba(16,38,75,0.92) 45%, #0B1B36 55%, #0B1B36 65%, rgba(16,38,75,0.92) 78%, rgba(71,85,105,0.65) 86%, rgba(203,213,225,0.75) 92%, rgba(248,250,252,0.95) 97%, #F8FAFC 100%)",
         }}
       >
         <div className="mx-auto w-[calc(100%-32px)] sm:w-[calc(100%-48px)] lg:w-[88%] xl:w-[86%] max-w-[1480px]">
@@ -96,7 +96,7 @@ export function TrendingCategories({ initialCategories }: TrendingCategoriesProp
       className="relative isolate min-h-[760px] sm:min-h-[820px] lg:min-h-[880px] overflow-hidden pt-28 sm:pt-36 pb-28 sm:pb-36 text-white"
       style={{
         background:
-          "linear-gradient(180deg, #FBF9F5 0%, rgba(251,249,245,0.98) 5%, rgba(246,243,237,0.92) 10%, rgba(235,230,222,0.82) 16%, rgba(215,208,198,0.70) 22%, rgba(175,166,160,0.55) 28%, rgba(120,112,118,0.45) 35%, rgba(70,62,75,0.65) 42%, rgba(35,30,42,0.88) 48%, #0e0d14 55%, #0e0d14 65%, rgba(35,30,42,0.88) 72%, rgba(70,62,75,0.65) 78%, rgba(120,112,118,0.45) 83%, rgba(175,166,160,0.55) 87%, rgba(215,208,198,0.70) 90%, rgba(235,230,222,0.82) 93%, rgba(246,243,237,0.92) 96%, rgba(251,249,245,0.98) 98%, #FBF9F5 100%)",
+          "linear-gradient(180deg, #F8FAFC 0%, rgba(248,250,252,0.95) 8%, rgba(203,213,225,0.75) 18%, rgba(71,85,105,0.65) 30%, rgba(16,38,75,0.92) 45%, #0B1B36 55%, #0B1B36 65%, rgba(16,38,75,0.92) 78%, rgba(71,85,105,0.65) 86%, rgba(203,213,225,0.75) 92%, rgba(248,250,252,0.95) 97%, #F8FAFC 100%)",
       }}
     >
       {/* Dynamic 3D Prism WebGL Background with Gradient Mask & Opacity Tuning */}
@@ -133,32 +133,32 @@ export function TrendingCategories({ initialCategories }: TrendingCategoriesProp
           />
         </div>
 
-        {/* 1. Top Shaded Gradient Overlay: seamless feathered blend from #FBF9F5 (Season's Top Picks) */}
+        {/* 1. Top Shaded Gradient Overlay: seamless feathered blend from #F8FAFC */}
         <div
           className="absolute inset-x-0 top-0 h-56 sm:h-72 pointer-events-none z-10"
           style={{
             background:
-              "linear-gradient(180deg, #FBF9F5 0%, rgba(251,249,245,0.85) 25%, rgba(251,249,245,0.45) 50%, rgba(251,249,245,0.1) 75%, transparent 100%)",
+              "linear-gradient(180deg, #F8FAFC 0%, rgba(248,250,252,0.85) 25%, rgba(248,250,252,0.45) 50%, rgba(248,250,252,0.1) 75%, transparent 100%)",
           }}
         />
 
-        {/* 2. Bottom Shaded Gradient Overlay: seamless feathered blend into #FBF9F5 (background color) */}
+        {/* 2. Bottom Shaded Gradient Overlay: seamless feathered blend into #F8FAFC */}
         <div
           className="absolute inset-x-0 bottom-0 h-56 sm:h-72 pointer-events-none z-10"
           style={{
             background:
-              "linear-gradient(0deg, #FBF9F5 0%, rgba(251,249,245,0.90) 25%, rgba(251,249,245,0.50) 50%, rgba(251,249,245,0.1) 75%, transparent 100%)",
+              "linear-gradient(0deg, #F8FAFC 0%, rgba(248,250,252,0.90) 25%, rgba(248,250,252,0.50) 50%, rgba(248,250,252,0.1) 75%, transparent 100%)",
           }}
         />
 
-        {/* 3. Radial Vignette for focused center luminance & cinematic card contrast */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_20%,rgba(14,13,20,0.55)_65%,rgba(10,9,15,0.92)_95%)] pointer-events-none z-10" />
+        {/* 3. Radial Vignette */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_20%,rgba(11,27,54,0.6)_65%,rgba(7,17,34,0.92)_95%)] pointer-events-none z-10" />
       </div>
 
       <div className="relative z-10 mx-auto w-[calc(100%-32px)] sm:w-[calc(100%-48px)] lg:w-[88%] xl:w-[86%] max-w-[1480px]">
         <div className="mb-8 flex flex-col justify-between gap-4 border-b border-white/15 pb-5 sm:mb-10 sm:flex-row sm:items-end">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#D5CBB5]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#F5B817]">
               Popular Departments
             </span>
             <h3 className="mt-1 font-sans text-3xl font-black uppercase tracking-wide text-white sm:text-4xl">
@@ -167,7 +167,7 @@ export function TrendingCategories({ initialCategories }: TrendingCategoriesProp
           </div>
           <Link
             href="/men"
-            className="text-xs font-semibold uppercase tracking-wider text-white/80 underline underline-offset-4 transition-colors hover:text-[#D5CBB5]"
+            className="text-xs font-semibold uppercase tracking-wider text-white/85 underline underline-offset-4 transition-colors hover:text-[#F5B817]"
           >
             Explore All Wardrobes →
           </Link>
@@ -188,7 +188,7 @@ export function TrendingCategories({ initialCategories }: TrendingCategoriesProp
             >
               <Link
                 href={cat.link}
-                className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-white/15 bg-[radial-gradient(ellipse_at_50%_28%,rgba(182,151,220,0.34),transparent_48%),linear-gradient(145deg,#34291f,#111)] shadow-[0_18px_50px_rgba(0,0,0,0.32)]"
+                className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-white/15 bg-[radial-gradient(ellipse_at_50%_28%,rgba(245,184,23,0.18),transparent_48%),linear-gradient(145deg,#10264B,#071122)] shadow-[0_18px_50px_rgba(0,0,0,0.32)]"
               >
                 {cat.tileImage !== "/images/placeholder.jpg" && (
                   <Image
@@ -207,18 +207,18 @@ export function TrendingCategories({ initialCategories }: TrendingCategoriesProp
 
                 {cat.badge && (
                   <div className="absolute left-3 top-3 z-20">
-                    <span className="inline-block rounded bg-[#8C7A58] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-sm">
+                    <span className="inline-block rounded-full bg-[#F5B817] px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#10264B] shadow-sm">
                       {cat.badge}
                     </span>
                   </div>
                 )}
 
                 <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end p-3.5 text-white sm:p-4">
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#D5CBB5]">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#F5B817]">
                     {cat.gender}
                   </span>
                   <div className="mt-0.5 flex items-center justify-between gap-1">
-                    <h4 className="line-clamp-1 text-xs font-bold text-white transition-colors group-hover:text-[#FBF9F5] sm:text-sm">
+                    <h4 className="line-clamp-1 text-xs font-bold text-white transition-colors group-hover:text-[#F5B817] sm:text-sm">
                       {cat.label}
                     </h4>
                     <span

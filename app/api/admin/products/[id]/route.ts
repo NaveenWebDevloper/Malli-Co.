@@ -69,6 +69,9 @@ export async function GET(
     product: {
       ...product,
       basePrice: paiseToRupees(product.basePricePaise),
+      compareAtPrice: product.compareAtPricePaise
+        ? paiseToRupees(product.compareAtPricePaise)
+        : null,
       variants: formattedVariants,
     },
   });
@@ -255,13 +258,18 @@ export async function PUT(
               $set: {
                 sku: v.sku,
                 pricePaise: newPricePaise,
-                compareAtPricePaise: newCompareAtPricePaise,
                 stock: newStock,
                 images: variantImages,
                 options: new Map(Object.entries(v.options || {})),
                 isDefault: i === 0,
                 status: "ACTIVE",
+                ...(newCompareAtPricePaise
+                  ? { compareAtPricePaise: newCompareAtPricePaise }
+                  : {}),
               },
+              ...(!newCompareAtPricePaise
+                ? { $unset: { compareAtPricePaise: "" } }
+                : {}),
             },
             { session: dbSession },
           );
@@ -311,6 +319,10 @@ export async function PUT(
       }
 
       // Update parent Product
+      const productCompareAtPaise = data.compareAtPrice
+        ? rupeesToPaise(data.compareAtPrice)
+        : undefined;
+
       updatedProductResult = await Product.findByIdAndUpdate(
         productId,
         {
@@ -323,6 +335,9 @@ export async function PUT(
             gender: data.gender,
             type: data.type,
             basePricePaise: rupeesToPaise(data.basePrice),
+            ...(productCompareAtPaise
+              ? { compareAtPricePaise: productCompareAtPaise }
+              : {}),
             status: data.status,
             images: data.images,
             productAttributes: data.productAttributes.map((attr) => ({
@@ -335,6 +350,9 @@ export async function PUT(
               values: attr.values,
             })),
           },
+          ...(!productCompareAtPaise
+            ? { $unset: { compareAtPricePaise: "" } }
+            : {}),
         },
         { session: dbSession, new: true },
       );

@@ -45,26 +45,33 @@ export default async function CustomerAccountPage() {
     : "Recent Client";
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10 font-sans text-[#10264B]">
       {/* Top Banner / Breadcrumb & Admin Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#EAE3D4]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-neutral-200">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8C7A58]">
+          <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#F5B817]">
             Client Portal
           </span>
-          <h1 className="text-3xl sm:text-4xl font-sans font-black uppercase tracking-tight text-[#121212] mt-1">
+          <h1 className="text-3xl sm:text-4xl font-sans font-black uppercase tracking-tight text-[#10264B] mt-1">
             My Account
           </h1>
           <p className="text-xs text-neutral-500 mt-1">
-            Manage your bespoke wardrobe orders, personal details, and delivery addresses.
+            Manage your wardrobe orders, personal details, and delivery addresses.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/wishlist"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#10264B]/20 bg-white text-xs font-bold uppercase tracking-wider text-[#10264B] hover:border-[#F5B817] hover:bg-[#F5B817]/15 transition-colors shadow-xs"
+          >
+            <span>♡ My Wishlist</span>
+          </Link>
+
           {session.user.role === "ADMIN" && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#121212] text-white text-xs font-semibold uppercase tracking-wider hover:bg-neutral-800 transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#10264B] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0B1B36] transition-colors shadow-sm"
             >
               <span>⚡ Admin Dashboard</span>
             </Link>
@@ -78,7 +85,7 @@ export default async function CustomerAccountPage() {
           >
             <button
               type="submit"
-              className="px-4 py-2 rounded-full border border-neutral-300 text-xs font-medium uppercase tracking-wider text-neutral-700 hover:text-black hover:border-black transition-colors"
+              className="px-4 py-2 rounded-full border border-neutral-300 text-xs font-semibold uppercase tracking-wider text-[#10264B] hover:border-[#10264B] hover:bg-neutral-50 transition-colors"
             >
               Sign Out
             </button>
@@ -88,33 +95,33 @@ export default async function CustomerAccountPage() {
 
       {/* Account Overview Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-6 rounded-2xl border border-[#EAE3D4] bg-white shadow-sm space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7A58]">
+        <div className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-sm space-y-1">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F5B817]">
             Total Orders
           </span>
-          <div className="text-2xl font-sans font-bold text-[#121212]">
+          <div className="text-2xl font-sans font-extrabold text-[#10264B]">
             {orders.length}
           </div>
           <p className="text-[11px] text-neutral-500">
-            {orders.length === 1 ? "1 artisanal order placed" : `${orders.length} orders placed`}
+            {orders.length === 1 ? "1 order placed" : `${orders.length} orders placed`}
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl border border-[#EAE3D4] bg-white shadow-sm space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7A58]">
+        <div className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-sm space-y-1">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F5B817]">
             Total Investment
           </span>
-          <div className="text-2xl font-sans font-bold text-[#121212]">
+          <div className="text-2xl font-sans font-extrabold text-[#10264B]">
             {formatCurrency(totalSpentPaise)}
           </div>
           <p className="text-[11px] text-neutral-500">Settled purchases</p>
         </div>
 
-        <div className="p-6 rounded-2xl border border-[#EAE3D4] bg-white shadow-sm space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7A58]">
+        <div className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-sm space-y-1">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F5B817]">
             Active Orders
           </span>
-          <div className="text-2xl font-sans font-bold text-[#121212]">
+          <div className="text-2xl font-sans font-extrabold text-[#10264B]">
             {activeOrdersCount}
           </div>
           <p className="text-[11px] text-neutral-500">In fulfillment &amp; transit</p>
@@ -124,12 +131,12 @@ export default async function CustomerAccountPage() {
       {/* Two Column Section: Customer Details & Saved Addresses */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Customer Details Card */}
-        <div className="p-6 sm:p-8 rounded-2xl border border-[#EAE3D4] bg-white shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-[#EAE3D4]">
-            <h2 className="text-sm font-sans font-bold uppercase tracking-wider text-[#121212]">
+        <div className="p-6 sm:p-8 rounded-2xl border border-neutral-200 bg-white shadow-sm space-y-6">
+          <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
+            <h2 className="text-sm font-sans font-bold uppercase tracking-wider text-[#10264B]">
               Customer Details
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#FBF9F5] text-[#8C7A58] border border-[#EAE3D4]">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F5B817]/20 text-[#10264B] border border-[#F5B817]/40">
               {customer?.role || session.user.role}
             </span>
           </div>
@@ -174,9 +181,9 @@ export default async function CustomerAccountPage() {
         </div>
 
         {/* Saved Shipping Addresses */}
-        <div className="p-6 sm:p-8 rounded-2xl border border-[#EAE3D4] bg-white shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-[#EAE3D4]">
-            <h2 className="text-sm font-sans font-bold uppercase tracking-wider text-[#121212]">
+        <div className="p-6 sm:p-8 rounded-2xl border border-neutral-200 bg-white shadow-sm space-y-6">
+          <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
+            <h2 className="text-sm font-sans font-bold uppercase tracking-wider text-[#10264B]">
               Saved Delivery Addresses
             </h2>
             <span className="text-[10px] text-neutral-400 uppercase tracking-wider">
@@ -196,10 +203,10 @@ export default async function CustomerAccountPage() {
               {customer.addresses.map((addr, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-xl border border-[#EAE3D4] bg-[#FBF9F5] text-xs space-y-1 relative"
+                  className="p-4 rounded-xl border border-neutral-200 bg-[#F8FAFC] text-xs space-y-1 relative"
                 >
                   {addr.isDefault && (
-                    <span className="absolute top-3 right-3 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#121212] text-white">
+                    <span className="absolute top-3 right-3 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#10264B] text-[#F5B817]">
                       Default
                     </span>
                   )}
@@ -224,20 +231,20 @@ export default async function CustomerAccountPage() {
       {/* Complete Order History Section */}
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-sans font-bold uppercase tracking-wider text-[#121212]">
+          <h2 className="text-lg font-sans font-bold uppercase tracking-wider text-[#10264B]">
             Order History ({orders.length})
           </h2>
           <Link
             href="/men"
-            className="text-xs font-sans font-bold uppercase tracking-wider text-[#8C7A58] hover:text-[#121212] transition-colors"
+            className="text-xs font-sans font-bold uppercase tracking-wider text-[#10264B] hover:text-[#D39B0A] transition-colors"
           >
             Explore New Arrivals →
           </Link>
         </div>
 
         {orders.length === 0 ? (
-          <div className="p-12 rounded-2xl border border-[#EAE3D4] bg-white text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-[#FBF9F5] border border-[#EAE3D4] flex items-center justify-center mx-auto text-[#8C7A58]">
+          <div className="p-12 rounded-2xl border border-neutral-200 bg-white text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[#F5B817]/20 border border-[#F5B817]/40 flex items-center justify-center mx-auto text-[#10264B]">
               🛍️
             </div>
             <p className="text-xs text-neutral-500 max-w-sm mx-auto">
@@ -245,21 +252,21 @@ export default async function CustomerAccountPage() {
             </p>
             <Link
               href="/men"
-              className="inline-block px-6 py-2.5 rounded-full bg-[#121212] text-white text-xs font-semibold uppercase tracking-wider hover:bg-neutral-800 transition-colors shadow-sm"
+              className="inline-block px-6 py-2.5 rounded-full bg-[#10264B] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0B1B36] transition-colors shadow-sm"
             >
               Start Shopping
             </Link>
           </div>
         ) : (
-          <div className="divide-y divide-neutral-200 rounded-2xl border border-[#EAE3D4] bg-white overflow-hidden shadow-sm">
+          <div className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
             {orders.map((o) => (
               <div
                 key={o._id.toString()}
-                className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6 hover:bg-[#FBF9F5]/40 transition-colors"
+                className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6 hover:bg-[#F8FAFC] transition-colors"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <span className="font-mono text-sm font-bold text-[#121212]">
+                    <span className="font-mono text-sm font-bold text-[#10264B]">
                       #{o.orderNumber}
                     </span>
                     <span
@@ -299,7 +306,7 @@ export default async function CustomerAccountPage() {
                     {o.items?.map((item, idx) => (
                       <span
                         key={idx}
-                        className="inline-flex items-center text-[11px] bg-[#FBF9F5] border border-[#EAE3D4] px-2.5 py-1 rounded-md text-neutral-700"
+                        className="inline-flex items-center text-[11px] bg-[#F8FAFC] border border-neutral-200 px-2.5 py-1 rounded-md text-[#10264B]"
                       >
                         {item.nameSnapshot} × {item.qty}
                       </span>
@@ -307,13 +314,13 @@ export default async function CustomerAccountPage() {
                   </div>
                 </div>
 
-                <div className="flex sm:flex-col md:items-end justify-between sm:justify-start gap-2 pt-4 md:pt-0 border-t md:border-t-0 border-[#EAE3D4]">
-                  <span className="font-sans text-lg font-bold text-[#121212]">
+                <div className="flex sm:flex-col md:items-end justify-between sm:justify-start gap-2 pt-4 md:pt-0 border-t md:border-t-0 border-neutral-200">
+                  <span className="font-sans text-lg font-extrabold text-[#10264B]">
                     {formatCurrency(o.totals?.totalPaise || 0)}
                   </span>
                   <Link
                     href={`/account/orders/${encodeURIComponent(o.orderNumber)}`}
-                    className="px-5 py-2 rounded-full bg-[#121212] text-white text-xs font-semibold uppercase tracking-wider hover:bg-neutral-800 transition-colors shadow-sm inline-block text-center"
+                    className="px-5 py-2 rounded-full bg-[#10264B] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0B1B36] transition-colors shadow-sm inline-block text-center"
                   >
                     View Details →
                   </Link>

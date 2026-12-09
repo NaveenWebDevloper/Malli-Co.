@@ -14,14 +14,14 @@ export default function PrivacyPolicyPage() {
   const lastUpdated = "November 10, 2026";
 
   return (
-    <div className="min-h-screen bg-[#FBF9F5] text-[#121212] py-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto bg-white border border-[#EAE3D4] rounded-2xl shadow-xs p-8 sm:p-12 lg:p-16">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#10264B] py-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto bg-white border border-neutral-200 rounded-2xl shadow-xs p-8 sm:p-12 lg:p-16">
         {/* Header */}
-        <div className="border-b border-[#EAE3D4] pb-8 mb-8">
-          <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C7A58] block mb-2">
+        <div className="border-b border-neutral-200 pb-8 mb-8">
+          <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#10264B] block mb-2">
             Malli &amp; Co. Legal &amp; Governance
           </span>
-          <h1 className="text-3xl sm:text-4xl font-sans font-black uppercase tracking-tight text-[#121212]">
+          <h1 className="text-3xl sm:text-4xl font-sans font-black uppercase tracking-tight text-[#10264B]">
             Privacy Policy
           </h1>
           <p className="mt-2 text-xs text-neutral-500 font-mono">
@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
         {/* Introduction */}
         <div className="prose prose-neutral max-w-none text-xs sm:text-sm leading-relaxed space-y-6 text-neutral-700">
           <section className="space-y-3">
-            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-[#EAE3D4]/80 pb-1.5">
+            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-neutral-200/80 pb-1.5">
               1. Introduction &amp; Scope
             </h2>
             <p>
@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <p>
               This Privacy Policy explains how we collect, use, store, process, and disclose your information when you visit our website (
-              <Link href="/" className="text-[#8C7A58] underline hover:text-black">
+              <Link href="/" className="text-[#10264B] underline hover:text-black">
                 https://malliandco.com
               </Link>
               ), create an account, authenticate via Google Sign-In, or purchase our luxury garments.
@@ -48,8 +48,8 @@ export default function PrivacyPolicyPage() {
           </section>
 
           {/* Google OAuth & User Data */}
-          <section className="space-y-3 bg-[#FAF8F5] p-5 rounded-xl border border-[#EAE3D4]">
-            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-[#EAE3D4] pb-1.5 flex items-center gap-2">
+          <section className="space-y-3 bg-[#F8FAFC] p-5 rounded-xl border border-neutral-200">
+            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-neutral-200 pb-1.5 flex items-center gap-2">
               <span>2. Google OAuth &amp; Social Sign-In Data</span>
             </h2>
             <p>
@@ -71,7 +71,7 @@ export default function PrivacyPolicyPage() {
                   href="https://developers.google.com/terms/api-services-user-data-policy"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#8C7A58] underline font-semibold hover:text-black"
+                  className="text-[#10264B] underline font-semibold hover:text-black"
                 >
                   Google API Services User Data Policy
                 </a>
@@ -82,7 +82,7 @@ export default function PrivacyPolicyPage() {
 
           {/* Personal Information We Collect */}
           <section className="space-y-3">
-            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-[#EAE3D4]/80 pb-1.5">
+            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-neutral-200/80 pb-1.5">
               3. Information We Collect Directly
             </h2>
             <p>When you interact with our platform, we may collect the following categories of information:</p>
@@ -107,7 +107,7 @@ export default function PrivacyPolicyPage() {
 
           {/* How We Use Information */}
           <section className="space-y-3">
-            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-[#EAE3D4]/80 pb-1.5">
+            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-neutral-200/80 pb-1.5">
               4. How We Use Your Information
             </h2>
             <p>We process your data strictly for legitimate operational and business purposes, including:</p>
@@ -122,7 +122,7 @@ export default function PrivacyPolicyPage() {
 
           {/* Third-Party Service Providers */}
           <section className="space-y-3">
-            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-[#EAE3D4]/80 pb-1.5">
+            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-neutral-200/80 pb-1.5">
               5. Third-Party Service Providers
             </h2>
             <p>
@@ -143,7 +143,7 @@ export default function PrivacyPolicyPage() {
 
           {/* Data Retention & Deletion */}
           <section className="space-y-3">
-            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-[#EAE3D4]/80 pb-1.5">
+            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-neutral-200/80 pb-1.5">
               6. Data Retention &amp; User Rights (Account &amp; Data Deletion)
             </h2>
             <p>
@@ -151,7 +151,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <p>
               To request account termination or data erasure, email our Data Protection Desk at{" "}
-              <a href="mailto:concierge@malliandco.com" className="text-[#8C7A58] underline font-semibold">
+              <a href="mailto:concierge@malliandco.com" className="text-[#10264B] underline font-semibold">
                 concierge@malliandco.com
               </a>{" "}
               with the subject line &ldquo;Data Deletion Request&rdquo;. Upon verification, we will purge your user profile within 30 days, retaining only statutory financial records required by Indian taxation law (GST/Income Tax Act).
@@ -160,7 +160,7 @@ export default function PrivacyPolicyPage() {
 
           {/* Security */}
           <section className="space-y-3">
-            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-[#EAE3D4]/80 pb-1.5">
+            <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide border-b border-neutral-200/80 pb-1.5">
               7. Security Measures
             </h2>
             <p>
@@ -169,27 +169,27 @@ export default function PrivacyPolicyPage() {
           </section>
 
           {/* Contact & Grievance */}
-          <section className="space-y-3 border-t border-[#EAE3D4] pt-6">
+          <section className="space-y-3 border-t border-neutral-200 pt-6">
             <h2 className="text-base sm:text-lg font-sans font-bold text-neutral-900 uppercase tracking-wide">
               8. Grievance Officer &amp; Contact Information
             </h2>
             <p>
               In accordance with the Information Technology Act, 2000 and rules made thereunder, the contact details of our Grievance Officer are:
             </p>
-            <div className="bg-[#FAF8F5] p-4 rounded-xl border border-[#EAE3D4] text-xs font-mono space-y-1">
+            <div className="bg-[#F8FAFC] p-4 rounded-xl border border-neutral-200 text-xs font-mono space-y-1">
               <p className="font-bold text-neutral-900">Grievance &amp; Compliance Officer</p>
               <p>Malli &amp; Co. Luxury Apparel Pvt. Ltd.</p>
               <p>Near Vikas Pre School, Govt High School Road,</p>
               <p>Mallampet, Bachupally, Hyderabad, Telangana - 500090, India</p>
-              <p>Email: <a href="mailto:concierge@malliandco.com" className="text-[#8C7A58] underline">concierge@malliandco.com</a></p>
+              <p>Email: <a href="mailto:concierge@malliandco.com" className="text-[#10264B] underline">concierge@malliandco.com</a></p>
               <p>Customer Support: +91 99099 00000</p>
             </div>
           </section>
         </div>
 
         {/* Footer Navigation */}
-        <div className="mt-10 pt-6 border-t border-[#EAE3D4] flex flex-wrap items-center justify-between gap-4 text-xs">
-          <Link href="/" className="font-bold uppercase tracking-wider text-neutral-800 hover:text-[#8C7A58] transition">
+        <div className="mt-10 pt-6 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <Link href="/" className="font-bold uppercase tracking-wider text-neutral-800 hover:text-[#10264B] transition">
             ← Return to Home
           </Link>
           <div className="flex gap-4">

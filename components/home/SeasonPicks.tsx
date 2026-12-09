@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { formatCurrency } from "@/lib/currency";
+import { parseColorComponents } from "@/lib/colors";
+import { WishlistButton } from "@/components/product/WishlistButton";
 import type { ResolvedCollectionResult, CollectionProductItem } from "@/lib/collections";
 
 export interface SeasonPicksProps {
@@ -99,7 +101,9 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
   const [loading, setLoading] = useState<boolean>(!initialCollection);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
-  const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
+  const [selectedSwatchByProduct, setSelectedSwatchByProduct] = useState<
+    Record<string, { name: string; image?: string }>
+  >({});
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -246,12 +250,6 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
     }
   };
 
-  const toggleWishlist = (id: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   // Loading skeleton
   if (loading) {
     return (
@@ -298,25 +296,25 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
             <span>Featured Selection</span>
           </div>
           {collection?.title ? (
-            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-sans text-[#10264B] tracking-tight leading-tight">
+            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-sans font-extrabold text-[#10264B] tracking-tight leading-tight">
               {collection.title}
             </h2>
           ) : (
-            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-sans text-[#10264B] tracking-tight leading-tight">
-              Season&apos;s <span className="italic font-normal">Top Picks</span>
+            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-sans font-extrabold text-[#10264B] tracking-tight leading-tight">
+              Best <span className="text-[#F5B817]">Top Picks</span>
             </h2>
           )}
           <div className="flex items-center gap-3 flex-wrap">
-            <p className="text-xs sm:text-sm text-neutral-500 font-light">
+            <p className="text-xs sm:text-sm text-neutral-600 font-medium">
               {collection?.subtitle || "Our most sought-after styles, handpicked for the season."}
             </p>
             {collection?.slug && (
               <Link
                 href={`/collections/${collection.slug}`}
-                className="text-xs font-semibold text-[#10264B] hover:text-[#F5B817] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-bold text-[#10264B] hover:text-[#D39B0A] hover:underline inline-flex items-center gap-1"
               >
                 <span>View Full Collection</span>
-                <span>→</span>
+                <span className="text-[#F5B817]">→</span>
               </Link>
             )}
           </div>
@@ -333,14 +331,14 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
                 key={btn.id}
                 type="button"
                 onClick={() => handleFilterSelect(btn.id)}
-                className={`inline-flex items-center gap-2 px-4 sm:px-4.5 py-2 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-4 sm:px-4.5 py-2 rounded-full text-xs font-semibold tracking-wide transition-all cursor-pointer ${
                   isActive
                     ? "bg-[#10264B] text-white border border-[#10264B] shadow-sm scale-[1.02]"
-                    : "bg-white hover:bg-[#FAF7F2] text-neutral-700 hover:text-[#10264B] border border-[#E5DECF] hover:border-neutral-400 shadow-xs active:scale-95"
+                    : "bg-white hover:bg-[#F8FAFC] text-[#10264B]/80 hover:text-[#10264B] border border-neutral-200 hover:border-[#10264B] shadow-xs active:scale-95"
                 }`}
               >
                 {Icon && (
-                  <span className={isActive ? "text-white" : "text-neutral-500"}>
+                  <span className={isActive ? "text-[#F5B817]" : "text-neutral-500"}>
                     <Icon />
                   </span>
                 )}
@@ -361,9 +359,9 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
           onClick={() => scrollByDirection("left")}
           disabled={!canScrollLeft}
           aria-label="Previous items"
-          className={`hidden md:flex absolute -left-4 top-[40%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-[#EAE3D4] text-[#121212] items-center justify-center shadow-lg transition-all ${
+          className={`hidden md:flex absolute -left-4 top-[40%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-neutral-200 text-[#10264B] items-center justify-center shadow-lg transition-all ${
             canScrollLeft
-              ? "hover:bg-[#26221C] hover:text-white cursor-pointer hover:scale-105 active:scale-95"
+              ? "hover:bg-[#10264B] hover:border-[#10264B] hover:text-white cursor-pointer hover:scale-105 active:scale-95"
               : "opacity-0 pointer-events-none"
           }`}
         >
@@ -376,9 +374,9 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
           onClick={() => scrollByDirection("right")}
           disabled={!canScrollRight}
           aria-label="Next items"
-          className={`hidden md:flex absolute -right-4 top-[40%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-[#EAE3D4] text-[#121212] items-center justify-center shadow-lg transition-all ${
+          className={`hidden md:flex absolute -right-4 top-[40%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 border border-neutral-200 text-[#10264B] items-center justify-center shadow-lg transition-all ${
             canScrollRight
-              ? "hover:bg-[#26221C] hover:text-white cursor-pointer hover:scale-105 active:scale-95"
+              ? "hover:bg-[#10264B] hover:border-[#10264B] hover:text-white cursor-pointer hover:scale-105 active:scale-95"
               : "opacity-0 pointer-events-none"
           }`}
         >
@@ -404,17 +402,30 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
         >
           <AnimatePresence mode="popLayout">
             {products.map((item, idx) => {
-              const displayImage = item.firstImage || "/images/placeholder.jpg";
-              const hoverImage = item.secondImage || displayImage;
-              const hasHover = hoverImage !== displayImage;
+              const activeSwatch = selectedSwatchByProduct[item._id];
+              const displayImage =
+                activeSwatch?.image || item.firstImage || "/images/placeholder.jpg";
+              const hoverImage = activeSwatch?.image
+                ? activeSwatch.image
+                : item.secondImage || displayImage;
+              const hasHover = !activeSwatch?.image && hoverImage !== displayImage;
               const editorialTag = getEditorialTag(item);
-              const isWishlisted = Boolean(wishlist[item._id]);
+              const itemHref = activeSwatch?.name
+                ? `/product/${item.slug}?color=${encodeURIComponent(activeSwatch.name)}`
+                : `/product/${item.slug}`;
 
-              const discountPercent = item.pricing?.discountPercent ?? 0;
+              const finalPricePaise = item.pricing?.finalPrice ?? 0;
               const compareAtPricePaise =
-                item.pricing?.compareAtPrice && item.pricing.compareAtPrice > item.pricing.finalPrice
+                item.pricing?.compareAtPrice && item.pricing.compareAtPrice > finalPricePaise
                   ? item.pricing.compareAtPrice
+                  : item.pricing?.basePrice && item.pricing.basePrice > finalPricePaise
+                  ? item.pricing.basePrice
                   : undefined;
+              const discountPercent =
+                item.pricing?.discountPercent ||
+                (compareAtPricePaise && compareAtPricePaise > finalPricePaise
+                  ? Math.round(((compareAtPricePaise - finalPricePaise) / compareAtPricePaise) * 100)
+                  : 0);
 
               // Swatches: primary 3 colors
               const swatches =
@@ -441,16 +452,16 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
                   }}
                   className="w-[calc(80vw-16px)] sm:w-[calc(48vw-16px)] md:w-[calc(32vw-18px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start"
                 >
-                  <div className="group relative flex flex-col rounded-2xl bg-white border border-[#EDE7DC]/80 overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all duration-300 h-full">
+                  <div className="group relative flex flex-col rounded-2xl bg-white border border-neutral-200/80 overflow-hidden shadow-[0_2px_12px_rgba(16,38,75,0.04)] hover:shadow-[0_12px_28px_rgba(16,38,75,0.1)] hover:border-[#10264B]/20 transition-all duration-300 h-full">
                     {/* Top Image Container */}
-                    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-2xl bg-[#F4EFE6]">
-                      <Link href={`/product/${item.slug}`} className="block w-full h-full">
+                    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-2xl bg-[#F4F5F7]">
+                      <Link href={itemHref} className="block w-full h-full">
                         <Image
                           src={displayImage}
                           alt={item.name}
                           fill
                           sizes="(max-width: 640px) 80vw, (max-width: 1024px) 33vw, 25vw"
-                          className={`object-cover object-center transition-all duration-700 ease-out ${
+                          className={`object-cover object-top transition-all duration-700 ease-out ${
                             hasHover ? "sm:group-hover:opacity-0 sm:group-hover:scale-105" : "sm:group-hover:scale-105"
                           }`}
                         />
@@ -460,42 +471,26 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
                             alt={`${item.name} alternate view`}
                             fill
                             sizes="(max-width: 640px) 80vw, (max-width: 1024px) 33vw, 25vw"
-                            className="object-cover object-center absolute inset-0 opacity-0 transition-all duration-700 ease-out sm:group-hover:opacity-100 sm:group-hover:scale-105"
+                            className="object-cover object-top absolute inset-0 opacity-0 transition-all duration-700 ease-out sm:group-hover:opacity-100 sm:group-hover:scale-105"
                           />
                         )}
                       </Link>
 
                       {/* Top Left: MALLI & CO. EDIT badge */}
-                      <span className="absolute top-3 left-3 z-10 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded bg-[#2D2821]/80 backdrop-blur-md text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.16em] text-[#FAF6F0] pointer-events-none">
+                      <span className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-[#10264B]/90 backdrop-blur-md text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-[#F5B817] shadow-xs pointer-events-none">
                         Malli &amp; Co. Edit
                       </span>
 
-                      {/* Top Right: Wishlist Heart */}
-                      <button
-                        type="button"
-                        onClick={(e) => toggleWishlist(item._id, e)}
-                        aria-label="Add to wishlist"
-                        className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full backdrop-blur-md border border-white/60 flex items-center justify-center transition-all shadow-xs cursor-pointer ${
-                          isWishlisted
-                            ? "bg-white text-red-500 scale-105"
-                            : "bg-white/80 text-neutral-700 hover:text-red-500 hover:bg-white hover:scale-110 active:scale-95"
-                        }`}
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill={isWishlisted ? "currentColor" : "none"}
-                          stroke="currentColor"
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="w-4 h-4"
-                        >
-                          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                        </svg>
-                      </button>
+                      {/* Top Right: Wishlist Heart Toggle */}
+                      <WishlistButton
+                        productId={item._id}
+                        productName={item.name}
+                        preferredColor={activeSwatch?.name}
+                        className="absolute top-3 right-3 z-20"
+                      />
 
                       {/* Bottom Left: Curated Category Pill */}
-                      <span className="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded bg-[#FAF7F2]/95 backdrop-blur-xs text-neutral-900 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider shadow-xs pointer-events-none">
+                      <span className="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs text-[#10264B] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider shadow-xs border border-neutral-200/60 pointer-events-none">
                         {editorialTag}
                       </span>
                     </div>
@@ -503,8 +498,8 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
                     {/* Card Details Body */}
                     <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-3">
                       {/* Title */}
-                      <Link href={`/product/${item.slug}`}>
-                        <h3 className="text-xs sm:text-sm font-semibold text-neutral-900 truncate group-hover:text-[#8C7A58] transition-colors">
+                      <Link href={itemHref}>
+                        <h3 className="text-xs sm:text-sm font-bold text-[#10264B] truncate group-hover:text-[#D39B0A] transition-colors">
                           {item.name}
                         </h3>
                       </Link>
@@ -513,26 +508,82 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
                       <div className="flex items-center justify-between gap-2">
                         {/* Color swatches */}
                         <div className="flex items-center gap-1.5">
-                          <div className="flex items-center -space-x-1">
-                            {swatches.slice(0, 3).map((swatch, sIdx) => (
-                              <span
-                                key={`${swatch.name}-${sIdx}`}
-                                style={{ backgroundColor: swatch.hex }}
-                                title={swatch.name}
-                                className="w-3.5 h-3.5 rounded-full border border-white shadow-xs"
-                              />
-                            ))}
+                          <div className="flex items-center gap-1">
+                            {swatches.slice(0, 4).map((swatch, sIdx) => {
+                              const comps = parseColorComponents(swatch.name);
+                              const swatchBg =
+                                comps.length > 1
+                                  ? `linear-gradient(135deg, ${comps[0]} 50%, ${comps[1]} 50%)`
+                                  : comps[0] || swatch.hex;
+                              const swatchImg =
+                                "image" in swatch && typeof swatch.image === "string"
+                                  ? swatch.image
+                                  : undefined;
+                              const isSelected = activeSwatch?.name === swatch.name;
+
+                              return swatchImg ? (
+                                <button
+                                  key={`${swatch.name}-${sIdx}`}
+                                  type="button"
+                                  title={swatch.name}
+                                  aria-label={`Preview ${swatch.name}`}
+                                  onMouseEnter={() =>
+                                    setSelectedSwatchByProduct((prev) => ({
+                                      ...prev,
+                                      [item._id]: { name: swatch.name, image: swatchImg },
+                                    }))
+                                  }
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setSelectedSwatchByProduct((prev) => {
+                                      if (prev[item._id]?.name === swatch.name) {
+                                        const next = { ...prev };
+                                        delete next[item._id];
+                                        return next;
+                                      }
+                                      return {
+                                        ...prev,
+                                        [item._id]: { name: swatch.name, image: swatchImg },
+                                      };
+                                    });
+                                  }}
+                                  className={`relative w-5 h-6 rounded overflow-hidden border transition-all cursor-pointer bg-[#F4F5F7] ${
+                                    isSelected
+                                      ? "border-[#10264B] ring-1 ring-[#10264B] scale-105"
+                                      : "border-neutral-200 hover:border-[#10264B]/60 hover:scale-105"
+                                  }`}
+                                >
+                                  <Image
+                                    src={swatchImg}
+                                    alt={swatch.name}
+                                    fill
+                                    sizes="24px"
+                                    className="object-cover object-top"
+                                  />
+                                </button>
+                              ) : (
+                                <span
+                                  key={`${swatch.name}-${sIdx}`}
+                                  style={{ background: swatchBg }}
+                                  title={swatch.name}
+                                  className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-xs"
+                                />
+                              );
+                            })}
                           </div>
-                          <span className="text-[11px] sm:text-xs text-neutral-500 font-medium pl-1">
-                            +{moreCount > 0 ? moreCount : 3} more
-                          </span>
+                          {moreCount > 0 && (
+                            <span className="text-[11px] sm:text-xs text-neutral-500 font-medium pl-0.5">
+                              +{moreCount} more
+                            </span>
+                          )}
                         </div>
 
                         {/* Round Arrow Button linking to Product */}
                         <Link
-                          href={`/product/${item.slug}`}
+                          href={itemHref}
                           aria-label={`View ${item.name}`}
-                          className="w-8 h-8 rounded-full border border-neutral-300 flex items-center justify-center text-neutral-700 group-hover:border-black group-hover:bg-black group-hover:text-white transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95"
+                          className="w-8 h-8 rounded-full border border-neutral-200 bg-white flex items-center justify-center text-[#10264B] group-hover:border-[#F5B817] group-hover:bg-[#F5B817] group-hover:text-[#10264B] transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95"
                         >
                           <svg
                             viewBox="0 0 24 24"
@@ -550,22 +601,24 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
                       </div>
 
                       {/* Price Row */}
-                      <div className="flex items-center justify-between pt-2 border-t border-[#F0EBE1]">
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-bold text-xs sm:text-sm text-neutral-900 font-sans">
-                            {formatCurrency(item.pricing.finalPrice)}
-                          </span>
-                          {compareAtPricePaise && (
-                            <span className="line-through text-[11px] text-neutral-400 font-normal">
-                              {formatCurrency(compareAtPricePaise)}
-                            </span>
-                          )}
-                        </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100">
+                        <span className="font-extrabold text-sm sm:text-base text-[#10264B] font-sans">
+                          {formatCurrency(item.pricing.finalPrice)}
+                        </span>
 
-                        {discountPercent > 0 && (
-                          <span className="bg-[#F4ECE1] text-[#7A6945] text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded">
-                            {discountPercent}% OFF
-                          </span>
+                        {(compareAtPricePaise || discountPercent > 0) && (
+                          <div className="flex items-baseline gap-1.5 ml-auto">
+                            {compareAtPricePaise && (
+                              <span className="line-through text-xs sm:text-[13px] text-neutral-400 font-normal">
+                                {formatCurrency(compareAtPricePaise)}
+                              </span>
+                            )}
+                            {discountPercent > 0 && (
+                              <span className="bg-[#FFE4E6] text-[#E11D48] text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full">
+                                {discountPercent}% OFF
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -593,8 +646,8 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
                 const max = scrollWidth - clientWidth;
                 scrollRef.current.scrollTo({ left: (max / 2) * idx, behavior: "smooth" });
               }}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                activePageIndex === idx ? "w-6 bg-[#26221C]" : "w-1.5 bg-neutral-300 hover:bg-neutral-400"
+              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                activePageIndex === idx ? "w-6 bg-[#10264B]" : "w-1.5 bg-neutral-300 hover:bg-[#F5B817]"
               }`}
             />
           ))}
@@ -603,10 +656,10 @@ export function SeasonPicks({ initialCollection }: SeasonPicksProps) {
         {/* View All Picks CTA Button */}
         <Link
           href={`/collection/${collection?.slug || "seasons-top-picks"}`}
-          className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#26221C] hover:bg-[#121212] text-white text-xs font-sans font-bold uppercase tracking-[0.2em] shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+          className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#10264B] hover:bg-[#0B1B36] text-white text-xs font-sans font-bold uppercase tracking-[0.2em] shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all border border-[#10264B]"
         >
           <span>View All Picks</span>
-          <span className="text-sm font-sans">→</span>
+          <span className="text-sm font-sans text-[#F5B817]">→</span>
         </Link>
       </div>
     </section>

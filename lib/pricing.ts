@@ -1,9 +1,10 @@
 import { connectDB } from "./db.ts";
 import { Campaign, type ICampaign } from "../models/Campaign.ts";
+import { Collection } from "../models/Collection.ts";
 
 export interface ResolvedPriceResult {
   basePrice: number; // Original price in paise
-  compareAtPrice?: number; // Optional compare-at price in paise
+  compareAtPrice?: number; // Struck-through reference price in paise
   finalPrice: number; // Canonical discounted price in paise (never < 0, never > basePrice)
   discountPercent: number; // Computed discount percentage (0 - 100)
   appliedCampaignId?: string;
@@ -20,84 +21,92 @@ export interface PriceableVariant {
 export interface PriceableProduct {
   _id?: unknown;
   basePricePaise?: number;
+  compareAtPricePaise?: number;
   categoryId?: unknown;
   brandId?: unknown;
   gender?: string;
+}
+
+export type HydratedCampaign = ICampaign & {
+  resolvedCollectionProductIds?: string[];
+};
+
+function extractIdStr(val: unknown): string {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object" && "_id" in val && (val as { _id?: unknown })._id) {
+    return String((val as { _id: unknown })._id);
+  }
+  return String(val);
 }
 
 /**
  * Resolves the canonical final price for a product/variant against active campaigns.
  * Rule 1: Never trust client prices — compute strictly server-side.
  * Rule 2: Currency stored and calculated exclusively in integer paise.
- *
- * Rules:
- * 1. Only ONE campaign applies per product: highest priority wins.
- * 2. Ties broken by the lowest prospective price (best deal for customer).
- * 3. Applies on top of basePrice. Never below a floor of 0, never above basePrice.
- * 4. discountPercent shown is computed against compareAtPrice if it exists and > basePrice, otherwise basePrice.
- * 5. Rounding of percentage discounts is rounded to nearest integer paise.
  */
 export function resolvePrice(
   variant: PriceableVariant | null | undefined,
   product: PriceableProduct,
-  activeCampaigns: ICampaign[],
+  activeCampaigns: HydratedCampaign[],
   now: Date = new Date(),
 ): ResolvedPriceResult {
-  // Regular price in integer paise
+  // Regular selling price in integer paise
   const regularPrice =
     variant?.pricePaise !== undefined && variant.pricePaise !== null
       ? variant.pricePaise
       : product?.basePricePaise ?? 0;
 
-  const compareAtPrice = variant?.compareAtPricePaise;
+  // Product or variant MRP (compare-at price) in integer paise
+  const rawCompareAt =
+    variant?.compareAtPricePaise && variant.compareAtPricePaise > 0
+      ? variant.compareAtPricePaise
+      : product?.compareAtPricePaise && product.compareAtPricePaise > 0
+      ? product.compareAtPricePaise
+      : undefined;
 
   if (regularPrice <= 0) {
     return {
       basePrice: regularPrice,
-      compareAtPrice,
+      compareAtPrice: rawCompareAt,
       finalPrice: regularPrice,
       discountPercent: 0,
     };
   }
 
-  const productIdStr = product?._id?.toString() || "";
-  const categoryIdStr = product?.categoryId?.toString() || "";
-  const brandIdStr = product?.brandId?.toString() || "";
+  const productIdStr = extractIdStr(product?._id);
+  const categoryIdStr = extractIdStr(product?.categoryId);
+  const brandIdStr = extractIdStr(product?.brandId);
   const gender = product?.gender;
 
   // Filter campaigns applicable to this product
   const eligibleCampaigns: {
-    campaign: ICampaign;
+    campaign: HydratedCampaign;
     prospectivePrice: number;
     discountAmount: number;
   }[] = [];
 
   for (const c of activeCampaigns) {
-    // 1. Must be active
     if (!c.active) continue;
 
-    // 2. Schedule window: startsAt <= now <= endsAt
     const start = new Date(c.startsAt).getTime();
     const end = new Date(c.endsAt).getTime();
     const nowTime = now.getTime();
     if (nowTime < start || nowTime > end) continue;
 
-    // 3. Exclusions check
     if (c.scope?.excludeProductIds && c.scope.excludeProductIds.length > 0) {
       const isExcluded = c.scope.excludeProductIds.some(
-        (id) => id.toString() === productIdStr,
+        (id) => extractIdStr(id) === productIdStr,
       );
       if (isExcluded) continue;
     }
 
-    // 4. Gender scope check
     if (c.scope?.gender && gender && c.scope.gender !== gender) {
       continue;
     }
 
-    // 5. Target mode scope check
     const mode = c.scope?.mode || "ALL";
-    const scopeIds = (c.scope?.ids || []).map((id) => id.toString());
+    const scopeIds = (c.scope?.ids || []).map((id) => extractIdStr(id));
 
     let matchesScope = false;
     switch (mode) {
@@ -105,17 +114,21 @@ export function resolvePrice(
         matchesScope = true;
         break;
       case "CATEGORIES":
-        matchesScope = scopeIds.includes(categoryIdStr);
+        matchesScope = Boolean(categoryIdStr) && scopeIds.includes(categoryIdStr);
         break;
       case "BRANDS":
-        matchesScope = scopeIds.includes(brandIdStr);
+        matchesScope = Boolean(brandIdStr) && scopeIds.includes(brandIdStr);
         break;
       case "PRODUCTS":
-        matchesScope = scopeIds.includes(productIdStr);
+        matchesScope = Boolean(productIdStr) && scopeIds.includes(productIdStr);
         break;
       case "COLLECTIONS":
-        // Fallback for custom collections: match if included in scope ids
-        matchesScope = scopeIds.includes(productIdStr) || scopeIds.includes(categoryIdStr);
+        matchesScope =
+          Boolean(productIdStr) &&
+          ((c.resolvedCollectionProductIds &&
+            c.resolvedCollectionProductIds.includes(productIdStr)) ||
+            scopeIds.includes(productIdStr) ||
+            scopeIds.includes(categoryIdStr));
         break;
       default:
         matchesScope = false;
@@ -123,16 +136,17 @@ export function resolvePrice(
 
     if (!matchesScope) continue;
 
-    // 6. Calculate prospective discount
     let discount = 0;
-    const kind = c.discount?.kind || (c.discount as unknown as { type?: "PERCENT" | "FLAT" })?.type;
+    const kind =
+      c.discount?.kind ||
+      (c.discount as unknown as { type?: "PERCENT" | "FLAT" })?.type;
+
     if (kind === "PERCENT") {
       discount = Math.round(regularPrice * (c.discount.value / 100));
     } else if (kind === "FLAT") {
-      discount = Math.round(c.discount.value); // Already in paise
+      discount = Math.round(c.discount.value);
     }
 
-    // Optional max cap
     if (
       c.discount.maxDiscountAmount &&
       c.discount.maxDiscountAmount > 0 &&
@@ -141,7 +155,6 @@ export function resolvePrice(
       discount = c.discount.maxDiscountAmount;
     }
 
-    // Guarantee price floor at 0 and cannot exceed base price
     discount = Math.max(0, Math.min(discount, regularPrice));
     const prospectivePrice = regularPrice - discount;
 
@@ -152,28 +165,23 @@ export function resolvePrice(
     });
   }
 
-  // If no campaign applies
+  // If no active discount campaign applies, fall back to MRP vs regularPrice
   if (eligibleCampaigns.length === 0) {
-    const referencePrice =
-      compareAtPrice && compareAtPrice > regularPrice
-        ? compareAtPrice
-        : regularPrice;
-    const discountPercent =
-      referencePrice > regularPrice
-        ? Math.round(((referencePrice - regularPrice) / referencePrice) * 100)
-        : 0;
+    const validCompareAt =
+      rawCompareAt && rawCompareAt > regularPrice ? rawCompareAt : undefined;
+    const discountPercent = validCompareAt
+      ? Math.round(((validCompareAt - regularPrice) / validCompareAt) * 100)
+      : 0;
 
     return {
       basePrice: regularPrice,
-      compareAtPrice,
+      compareAtPrice: validCompareAt,
       finalPrice: regularPrice,
       discountPercent,
     };
   }
 
-  // Single winner selection:
-  // 1. Highest priority wins (priority DESC)
-  // 2. Ties broken by lowest prospective price (best deal for customer, prospectivePrice ASC)
+  // Single winner selection: highest priority, tie broken by lowest price
   eligibleCampaigns.sort((a, b) => {
     if (b.campaign.priority !== a.campaign.priority) {
       return b.campaign.priority - a.campaign.priority;
@@ -184,20 +192,20 @@ export function resolvePrice(
   const winner = eligibleCampaigns[0];
   const finalPrice = winner.prospectivePrice;
 
-  // Discount percent shown against compareAtPrice if it exists, otherwise basePrice
+  // Always expose struck-through reference price when discounted (MRP if higher, else regularPrice)
   const referencePrice =
-    compareAtPrice && compareAtPrice > regularPrice
-      ? compareAtPrice
-      : regularPrice;
+    rawCompareAt && rawCompareAt > regularPrice ? rawCompareAt : regularPrice;
+  const effectiveCompareAt =
+    referencePrice > finalPrice ? referencePrice : undefined;
 
   const discountPercent =
-    referencePrice > finalPrice
-      ? Math.round(((referencePrice - finalPrice) / referencePrice) * 100)
+    effectiveCompareAt && effectiveCompareAt > finalPrice
+      ? Math.round(((effectiveCompareAt - finalPrice) / effectiveCompareAt) * 100)
       : 0;
 
   return {
     basePrice: regularPrice,
-    compareAtPrice,
+    compareAtPrice: effectiveCompareAt,
     finalPrice,
     discountPercent,
     appliedCampaignId: winner.campaign._id?.toString(),
@@ -208,20 +216,60 @@ export function resolvePrice(
 }
 
 /**
- * Cached helper to fetch all active campaigns within the current window.
+ * Fetches all active campaigns within the current window and resolves any collection memberships.
  */
-export async function getActiveCampaigns(now: Date = new Date()): Promise<ICampaign[]> {
+export async function getActiveCampaigns(
+  now: Date = new Date(),
+): Promise<HydratedCampaign[]> {
   try {
     await connectDB();
-    const campaigns = await Campaign.find({
+    const campaigns = (await Campaign.find({
       active: true,
       startsAt: { $lte: now },
       endsAt: { $gte: now },
     })
       .sort({ priority: -1, createdAt: -1 })
-      .lean();
+      .lean()) as unknown as HydratedCampaign[];
 
-    return campaigns as unknown as ICampaign[];
+    const collectionScopeIds = new Set<string>();
+    for (const c of campaigns) {
+      if (c.scope?.mode === "COLLECTIONS" && Array.isArray(c.scope.ids)) {
+        for (const id of c.scope.ids) {
+          collectionScopeIds.add(extractIdStr(id));
+        }
+      }
+    }
+
+    if (collectionScopeIds.size > 0) {
+      const collections = await Collection.find({
+        _id: { $in: Array.from(collectionScopeIds) },
+        active: true,
+      })
+        .select("productIds")
+        .lean();
+
+      const colProductMap = new Map<string, string[]>();
+      for (const col of collections) {
+        colProductMap.set(
+          col._id.toString(),
+          (col.productIds || []).map((id) => id.toString()),
+        );
+      }
+
+      for (const c of campaigns) {
+        if (c.scope?.mode === "COLLECTIONS" && Array.isArray(c.scope.ids)) {
+          const resolvedIds = new Set<string>();
+          for (const cid of c.scope.ids) {
+            for (const pid of colProductMap.get(extractIdStr(cid)) || []) {
+              resolvedIds.add(pid);
+            }
+          }
+          c.resolvedCollectionProductIds = Array.from(resolvedIds);
+        }
+      }
+    }
+
+    return campaigns;
   } catch (error) {
     console.error("Failed to fetch active campaigns:", error);
     return [];

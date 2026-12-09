@@ -50,7 +50,7 @@ export function Preloader({
   loadingText = DEFAULT_WORDS,
   onComplete,
   bgColor = "#0D0D0D",
-  accentColor = "#8C7A58",
+  accentColor = "#F5B817",
   showPercentageSign = true,
   showProgressBar = true,
   className,
@@ -209,7 +209,7 @@ export function Preloader({
         {/* Brand Crest / Monogram */}
         <div className="mb-6 flex items-center justify-center">
           <div
-            className="w-12 h-12 rounded-full border border-[#8C7A58]/40 flex items-center justify-center text-[#FBF9F5] font-sans tracking-widest text-sm"
+            className="w-12 h-12 rounded-full border border-[#F5B817]/40 flex items-center justify-center text-white font-sans tracking-widest text-sm"
             style={{ borderColor: accentColor }}
           >
             M&C
@@ -228,7 +228,7 @@ export function Preloader({
         <div className="h-10 flex items-center justify-center overflow-hidden">
           <p
             key={currentWordIndex}
-            className="text-xl sm:text-2xl font-sans text-[#FBF9F5] tracking-wide animate-fade-in"
+            className="text-xl sm:text-2xl font-sans text-white tracking-wide animate-fade-in"
           >
             {textArray[currentWordIndex]}
           </p>
@@ -242,12 +242,12 @@ export function Preloader({
             {/* Percentage Digits */}
             {variant === "percentage" && (
               <span
-                className="font-mono text-3xl sm:text-4xl font-light text-[#FBF9F5] tracking-tight"
-                style={{ color: "#FBF9F5" }}
+                className="font-mono text-3xl sm:text-4xl font-light text-white tracking-tight"
+                style={{ color: "#FFFFFF" }}
               >
                 {progress}
                 {showPercentageSign && (
-                  <span className="text-sm font-sans ml-1 text-[#8C7A58]">
+                  <span className="text-sm font-sans ml-1 text-[#F5B817]">
                     %
                   </span>
                 )}

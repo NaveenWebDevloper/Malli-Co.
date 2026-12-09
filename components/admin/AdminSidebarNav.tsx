@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   IconDashboard,
   IconSales,
+  IconDiscounts,
   IconCollections,
   IconBanners,
   IconProducts,
@@ -26,6 +27,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: "Dashboard", href: "/admin", icon: IconDashboard },
+  { name: "Discounts & Coupons", href: "/admin/discounts", icon: IconDiscounts },
   { name: "Sales & Offers", href: "/admin/campaigns", icon: IconSales },
   { name: "Collections", href: "/admin/collections", icon: IconCollections },
   { name: "Banners", href: "/admin/banners", icon: IconBanners },

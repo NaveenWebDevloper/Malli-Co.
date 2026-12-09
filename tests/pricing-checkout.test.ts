@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { resolvePrice, type ResolvedPriceResult } from "../lib/pricing.ts";
+import { computeCouponDiscountPaise } from "../lib/coupons.ts";
 import { computeCartTotals, type PopulatedCartItem } from "../lib/cart.ts";
 import { CheckoutPayloadSchema } from "../lib/validations/cart.ts";
 import {
@@ -318,6 +319,81 @@ describe("Pricing, Cart, Checkout & Orders Financial Integration", () => {
       assert.equal(totals.shippingPaise, 0); // Free shipping
       assert.equal(totals.taxPaise, 16000); // 5% of 320000 = 16000 paise (₹160)
       assert.equal(totals.totalPaise, 320000 + 0 + 16000); // 336000
+    });
+  });
+
+  describe("7. Populated ObjectId Discount Scope & Automatic Strikethrough Price", () => {
+    it("matches CATEGORIES and BRANDS scope even when product categoryId/brandId are populated objects", () => {
+      const populatedProduct = {
+        _id: "prod_pop_1",
+        basePricePaise: 200000, // ₹2,000
+        categoryId: { _id: "64f000000000000000000001", name: "Shirts", slug: "shirts" },
+        brandId: { _id: "64f000000000000000000002", name: "Malli", slug: "malli" },
+        gender: "MEN",
+      };
+
+      const categoryDiscount: Partial<ICampaign> = {
+        _id: "camp_cat_15" as unknown as mongoose.Types.ObjectId,
+        name: "Shirts 15% Off",
+        active: true,
+        priority: 15,
+        startsAt: new Date("2026-11-01T00:00:00.000Z"),
+        endsAt: new Date("2026-12-31T00:00:00.000Z"),
+        discount: { kind: "PERCENT", value: 15 },
+        scope: {
+          mode: "CATEGORIES",
+          ids: ["64f000000000000000000001" as unknown as mongoose.Types.ObjectId],
+          excludeProductIds: [],
+        },
+        display: { badgeLabel: "15% OFF", showCountdown: false, landingEnabled: false },
+      };
+
+      // Variant without explicit compareAtPricePaise
+      const plainVariant = { pricePaise: 200000 };
+
+      const resolved = resolvePrice(
+        plainVariant,
+        populatedProduct,
+        [categoryDiscount as ICampaign],
+        baseTime,
+      );
+
+      assert.equal(resolved.finalPrice, 170000); // ₹1,700
+      assert.equal(resolved.compareAtPrice, 200000); // Struck-through ₹2,000 auto-populated
+      assert.equal(resolved.discountPercent, 15);
+      assert.equal(resolved.appliedCampaignName, "Shirts 15% Off");
+    });
+  });
+
+  describe("8. Checkout Coupon / Promo Code Integer Paise Math", () => {
+    it("computes percentage coupon discount with cap and enforces minimum subtotal", () => {
+      const coupon = {
+        code: "MALLI10",
+        title: "Extra 10% Off",
+        kind: "PERCENT" as const,
+        value: 10,
+        maxDiscountPaise: 50000, // ₹500 cap
+        minOrderPaise: 99900, // ₹999 min
+        startsAt: new Date("2026-11-01T00:00:00.000Z"),
+        endsAt: new Date("2026-12-31T00:00:00.000Z"),
+        active: true,
+        usedCount: 0,
+      };
+
+      // Below min order
+      const tooLow = computeCouponDiscountPaise(coupon, 50000, baseTime);
+      assert.equal(tooLow.valid, false);
+      assert.equal(tooLow.discountPaise, 0);
+
+      // Eligible order below cap
+      const normal = computeCouponDiscountPaise(coupon, 200000, baseTime);
+      assert.equal(normal.valid, true);
+      assert.equal(normal.discountPaise, 20000); // 10% of ₹2,000 = ₹200
+
+      // Eligible order hitting max discount cap
+      const capped = computeCouponDiscountPaise(coupon, 1000000, baseTime);
+      assert.equal(capped.valid, true);
+      assert.equal(capped.discountPaise, 50000); // Capped at ₹500
     });
   });
 });

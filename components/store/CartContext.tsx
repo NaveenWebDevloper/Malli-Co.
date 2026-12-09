@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import type { EnrichedCart } from "@/lib/cart";
 
 interface CartContextType {
@@ -9,7 +10,11 @@ interface CartContextType {
   isDrawerOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addToCart: (variantId: string, quantity?: number) => Promise<void>;
+  addToCart: (
+    variantId: string,
+    quantity?: number,
+    options?: { openDrawer?: boolean },
+  ) => Promise<void>;
   updateQuantity: (variantId: string, quantity: number) => Promise<void>;
   removeFromCart: (variantId: string) => Promise<void>;
   refreshCart: () => Promise<void>;
@@ -19,6 +24,7 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [cart, setCart] = useState<EnrichedCart | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -41,10 +47,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     refreshCart();
   }, [refreshCart]);
 
-  const openCart = () => setIsDrawerOpen(true);
+  const openCart = () => router.push("/cart");
   const closeCart = () => setIsDrawerOpen(false);
 
-  const addToCart = async (variantId: string, quantity: number = 1) => {
+  const addToCart = async (
+    variantId: string,
+    quantity: number = 1,
+    options: { openDrawer?: boolean } = {},
+  ) => {
+    const shouldOpenDrawer = options.openDrawer === true;
     try {
       const res = await fetch("/api/cart/items", {
         method: "POST",
@@ -56,7 +67,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         throw new Error(data.error || "Failed to add to cart");
       }
       setCart(data.cart);
-      setIsDrawerOpen(true);
+      if (shouldOpenDrawer) {
+        setIsDrawerOpen(true);
+      }
     } catch (err) {
       alert(err instanceof Error ? err.message : "Error adding item to bag");
       throw err;

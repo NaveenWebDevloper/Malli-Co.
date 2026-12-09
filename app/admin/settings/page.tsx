@@ -1,8 +1,10 @@
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { PaymentSettingsForm } from "@/components/admin/PaymentSettingsForm";
+import { getStorePaymentSettings } from "@/lib/settings";
 
-export default function AdminSettingsPage() {
+export default async function AdminSettingsPage() {
+  const paymentSettings = await getStorePaymentSettings();
   return (
     <div className="space-y-8">
       <div>
@@ -58,8 +60,18 @@ export default function AdminSettingsPage() {
           </div>
 
           <div className="pt-6">
-            <span className="inline-flex items-center rounded-md bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-              Active (Configured via Environment)
+            <span
+              className={`inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold ${
+                paymentSettings.razorpayActive
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                  : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
+              }`}
+            >
+              {paymentSettings.razorpayActive
+                ? `Razorpay Active (${paymentSettings.razorpayMode === "LIVE" ? "Live Mode" : "Test Mode"})`
+                : paymentSettings.razorpayAvailable
+                ? "Razorpay Disabled in Settings"
+                : "Razorpay Keys Not Configured"}
             </span>
           </div>
         </div>

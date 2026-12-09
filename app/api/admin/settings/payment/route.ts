@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 const UpdatePaymentSettingsSchema = z.object({
   manualUpiEnabled: z.boolean().optional(),
+  razorpayEnabled: z.boolean().optional(),
   storeUpiId: z.string().trim().min(3, "UPI ID is required").optional(),
   storeUpiName: z.string().trim().min(2, "Payee Name is required").optional(),
   storeUpiQrImage: z.string().trim().optional(),

@@ -6,22 +6,32 @@ import { QrCode } from "@/lib/qrcode";
 
 interface PaymentSettings {
   manualUpiEnabled: boolean;
+  razorpayEnabled: boolean;
   storeUpiId: string;
   storeUpiName: string;
   storeUpiQrImage: string;
   storeUpiInstructions: string;
   razorpayAvailable: boolean;
+  razorpayActive?: boolean;
+  razorpayKeyIdMasked?: string;
+  razorpayMode?: "TEST" | "LIVE" | "UNCONFIGURED";
+  razorpayWebhookConfigured?: boolean;
 }
 
 export function PaymentSettingsForm() {
   const [settings, setSettings] = useState<PaymentSettings>({
     manualUpiEnabled: true,
+    razorpayEnabled: true,
     storeUpiId: "malliandco@okaxis",
     storeUpiName: "Malli & Co.",
     storeUpiQrImage: "",
     storeUpiInstructions:
       "1. Scan the QR code or copy the UPI ID into your GPay, PhonePe, Paytm, or BHIM app.\n2. Pay the exact order total.\n3. Enter the 12-digit UTR number or Transaction ID below to verify your order.",
     razorpayAvailable: false,
+    razorpayActive: false,
+    razorpayKeyIdMasked: "",
+    razorpayMode: "UNCONFIGURED",
+    razorpayWebhookConfigured: false,
   });
 
   const [isLoading, setIsLoading] = useState(true);
@@ -60,6 +70,7 @@ export function PaymentSettingsForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           manualUpiEnabled: settings.manualUpiEnabled,
+          razorpayEnabled: settings.razorpayEnabled,
           storeUpiId: settings.storeUpiId,
           storeUpiName: settings.storeUpiName,
           storeUpiQrImage: settings.storeUpiQrImage,
@@ -70,6 +81,10 @@ export function PaymentSettingsForm() {
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to update settings");
+      }
+
+      if (data.settings) {
+        setSettings(data.settings);
       }
 
       setFeedback({ type: "success", message: "Payment settings saved successfully!" });
@@ -149,47 +164,137 @@ export function PaymentSettingsForm() {
   }
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900 overflow-hidden">
-      <div className="border-b border-neutral-100 px-6 py-5 dark:border-neutral-800 flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
-            <span>📲</span> Manual UPI Payment &amp; Scanner Settings
-          </h2>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-            Configure your store&apos;s UPI ID, QR scanner standee, and instructions for customer checkout.
-          </p>
+    <form onSubmit={handleSave} className="space-y-6">
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-xl text-xs font-medium border ${
+            feedback.type === "success"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
+              : "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/30 dark:text-red-300 dark:border-red-800"
+          }`}
+        >
+          {feedback.message}
+        </div>
+      )}
+
+      {/* Razorpay Payment Gateway Card */}
+      <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900 overflow-hidden">
+        <div className="border-b border-neutral-100 px-6 py-5 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+              <span>💳</span> Razorpay Payment Gateway
+              {settings.razorpayAvailable && (
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                    settings.razorpayMode === "LIVE"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {settings.razorpayMode === "LIVE" ? "Live Mode" : "Test Mode"}
+                </span>
+              )}
+            </h2>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+              Accept UPI, Credit/Debit Cards, NetBanking, and Wallets instantly with automatic signature verification.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                disabled={!settings.razorpayAvailable}
+                checked={settings.razorpayAvailable && settings.razorpayEnabled}
+                onChange={(e) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    razorpayEnabled: e.target.checked,
+                  }))
+                }
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-emerald-600 peer-disabled:opacity-50"></div>
+            </label>
+            <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+              {!settings.razorpayAvailable
+                ? "Keys Missing"
+                : settings.razorpayEnabled
+                ? "Active"
+                : "Disabled"}
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={settings.manualUpiEnabled}
-              onChange={(e) =>
-                setSettings((prev) => ({ ...prev, manualUpiEnabled: e.target.checked }))
-              }
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-emerald-600"></div>
-          </label>
-          <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-            {settings.manualUpiEnabled ? "Active" : "Disabled"}
-          </span>
+        <div className="px-6 py-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-neutral-50/70 dark:bg-neutral-800/30">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+              API Key ID
+            </span>
+            <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200 mt-0.5 block">
+              {settings.razorpayKeyIdMasked || "Not configured in .env.local"}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+              Checkout Priority
+            </span>
+            <span className="font-semibold text-neutral-800 dark:text-neutral-200 mt-0.5 block">
+              {settings.razorpayAvailable && settings.razorpayEnabled
+                ? "Primary (Default at Checkout)"
+                : "Inactive"}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+              Webhook Secret
+            </span>
+            <span
+              className={`font-semibold mt-0.5 block ${
+                settings.razorpayWebhookConfigured
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-amber-700 dark:text-amber-400"
+              }`}
+            >
+              {settings.razorpayWebhookConfigured
+                ? "Configured (/api/webhooks/razorpay)"
+                : "Placeholder — Set RAZORPAY_WEBHOOK_SECRET in env"}
+            </span>
+          </div>
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="p-6 space-y-6">
-        {feedback && (
-          <div
-            className={`p-3.5 rounded-xl text-xs font-medium border ${
-              feedback.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
-                : "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/30 dark:text-red-300 dark:border-red-800"
-            }`}
-          >
-            {feedback.message}
+      {/* Manual UPI Settings Card */}
+      <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900 overflow-hidden">
+        <div className="border-b border-neutral-100 px-6 py-5 dark:border-neutral-800 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+              <span>📲</span> Manual UPI Payment &amp; Scanner Settings
+            </h2>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+              Configure your fallback store UPI ID, QR scanner standee, and instructions for customer checkout.
+            </p>
           </div>
-        )}
+
+          <div className="flex items-center gap-2">
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.manualUpiEnabled}
+                onChange={(e) =>
+                  setSettings((prev) => ({ ...prev, manualUpiEnabled: e.target.checked }))
+                }
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-emerald-600"></div>
+            </label>
+            <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+              {settings.manualUpiEnabled ? "Active" : "Disabled"}
+            </span>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-6">
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left: Input Fields */}
@@ -331,17 +436,18 @@ export function PaymentSettingsForm() {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-end gap-3">
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="rounded-xl bg-neutral-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-black transition dark:bg-white dark:text-black dark:hover:bg-neutral-200 disabled:opacity-50"
-          >
-            {isSaving ? "Saving Settings..." : "Save Payment Settings"}
-          </button>
+          <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-end gap-3">
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="rounded-xl bg-neutral-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-black transition dark:bg-white dark:text-black dark:hover:bg-neutral-200 disabled:opacity-50 cursor-pointer"
+            >
+              {isSaving ? "Saving Settings..." : "Save Payment Settings"}
+            </button>
+          </div>
         </div>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }
 

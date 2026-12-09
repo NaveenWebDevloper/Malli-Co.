@@ -411,7 +411,7 @@ function HeroBannerCarouselInner({ banners }: { banners: BannerSlide[] }) {
                 className={`font-sans font-black uppercase leading-[1.08] break-normal [word-break:keep-all] ${
                   activeBanner.textTheme === "light"
                     ? "text-white drop-shadow-lg"
-                    : "text-[#121212]"
+                    : "text-[#10264B]"
                 } text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-[0.02em] sm:tracking-[0.04em] md:tracking-[0.06em]`}
               >
                 {activeBanner.title}
@@ -464,7 +464,7 @@ function HeroBannerCarouselInner({ banners }: { banners: BannerSlide[] }) {
               {/* Primary CTA */}
               <Link
                 href={activeBanner.ctaUrl}
-                className="inline-flex items-center gap-2 px-7 sm:px-9 py-3.5 rounded-full bg-[#FBF9F5] text-[#10264B] text-xs font-sans font-bold uppercase tracking-[0.2em] shadow-2xl hover:bg-[#F5B817] hover:text-[#10264B] hover:scale-[1.03] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B817]"
+                className="inline-flex items-center gap-2 px-7 sm:px-9 py-3.5 rounded-full bg-white text-[#10264B] text-xs font-sans font-bold uppercase tracking-[0.2em] shadow-2xl hover:bg-[#F5B817] hover:text-[#10264B] hover:scale-[1.03] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B817]"
               >
                 <span>{activeBanner.ctaLabel}</span>
                 <span className="text-sm font-sans">→</span>
@@ -474,7 +474,7 @@ function HeroBannerCarouselInner({ banners }: { banners: BannerSlide[] }) {
               {activeBanner.secondaryCtaLabel && activeBanner.secondaryCtaUrl && (
                 <Link
                   href={activeBanner.secondaryCtaUrl}
-                  className="inline-flex items-center px-6 sm:px-7 py-3.5 rounded-full border border-white/50 bg-[#10264B]/40 text-[#FBF9F5] text-xs font-sans font-bold uppercase tracking-[0.2em] backdrop-blur-md hover:bg-white/20 hover:border-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B817] active:scale-[0.98]"
+                  className="inline-flex items-center px-6 sm:px-7 py-3.5 rounded-full border border-white/50 bg-[#10264B]/50 text-white text-xs font-sans font-bold uppercase tracking-[0.2em] backdrop-blur-md hover:bg-white/20 hover:border-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B817] active:scale-[0.98]"
                 >
                   <span>{activeBanner.secondaryCtaLabel}</span>
                 </Link>

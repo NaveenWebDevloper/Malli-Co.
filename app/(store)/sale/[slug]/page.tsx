@@ -9,9 +9,10 @@ import { ProductCatalogView } from "@/components/store/ProductCatalogView";
 interface SalePageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{
+    category?: string | string[];
     size?: string | string[];
     color?: string | string[];
-    brand?: string;
+    brand?: string | string[];
     sort?: "newest" | "price-asc" | "price-desc";
     minPrice?: string;
     maxPrice?: string;
@@ -90,12 +91,12 @@ export default async function SaleLandingPage({ params, searchParams }: SalePage
       .lean();
 
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-20 text-center space-y-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-20 text-center space-y-8 font-sans">
         <div className="space-y-3">
-          <span className="inline-block text-[10px] font-bold uppercase tracking-[0.25em] text-[#8C7A58] bg-[#8C7A58]/10 px-3 py-1 rounded-full">
+          <span className="inline-block text-[10px] font-bold uppercase tracking-[0.25em] text-[#10264B] bg-[#F5B817]/20 px-3 py-1 rounded-full">
             Event Concluded
           </span>
-          <h1 className="text-3xl sm:text-4xl font-sans font-black uppercase tracking-tight text-[#121212]">
+          <h1 className="text-3xl sm:text-4xl font-sans font-black uppercase tracking-tight text-[#10264B]">
             {campaign?.name || "Sale Event"} Has Ended
           </h1>
           <p className="text-sm text-neutral-600 max-w-lg mx-auto font-light leading-relaxed">
@@ -106,7 +107,7 @@ export default async function SaleLandingPage({ params, searchParams }: SalePage
 
         {/* Live Alternative Sales */}
         {liveCampaigns.length > 0 && (
-          <div className="pt-6 border-t border-[#EAE3D4] space-y-4">
+          <div className="pt-6 border-t border-neutral-200 space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-500">
               Active Storewide Sales
             </h3>
@@ -115,7 +116,7 @@ export default async function SaleLandingPage({ params, searchParams }: SalePage
                 <Link
                   key={c._id.toString()}
                   href={`/sale/${c.slug}`}
-                  className="px-5 py-2.5 rounded-full bg-[#121212] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#8C7A58] transition"
+                  className="px-5 py-2.5 rounded-xl bg-[#10264B] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#1C3E6D] transition"
                 >
                   {c.name} →
                 </Link>
@@ -128,13 +129,13 @@ export default async function SaleLandingPage({ params, searchParams }: SalePage
         <div className="flex justify-center gap-4 pt-4">
           <Link
             href="/men"
-            className="px-6 py-3 rounded-full border border-[#DDD4C1] text-xs font-bold uppercase tracking-wider text-neutral-800 hover:bg-[#F0EBE1] transition"
+            className="px-6 py-3 rounded-xl border border-neutral-300 text-xs font-bold uppercase tracking-wider text-[#10264B] hover:bg-neutral-50 transition"
           >
             Men&apos;s Collection
           </Link>
           <Link
             href="/kids"
-            className="px-6 py-3 rounded-full border border-[#DDD4C1] text-xs font-bold uppercase tracking-wider text-neutral-800 hover:bg-[#F0EBE1] transition"
+            className="px-6 py-3 rounded-xl border border-neutral-300 text-xs font-bold uppercase tracking-wider text-[#10264B] hover:bg-neutral-50 transition"
           >
             Kids&apos; Collection
           </Link>
@@ -146,24 +147,21 @@ export default async function SaleLandingPage({ params, searchParams }: SalePage
   // =========================================================================
   // ACTIVE CAMPAIGN: QUERY PRODUCTS MATCHING SCOPE
   // =========================================================================
-  const sizes = Array.isArray(search.size)
-    ? search.size
-    : search.size
-    ? [search.size]
-    : [];
+  const toArray = (val?: string | string[]) =>
+    Array.isArray(val) ? val : val ? [val] : [];
 
-  const colors = Array.isArray(search.color)
-    ? search.color
-    : search.color
-    ? [search.color]
-    : [];
+  const categories = toArray(search.category);
+  const sizes = toArray(search.size);
+  const colors = toArray(search.color);
+  const brands = toArray(search.brand);
 
   // Query catalog products with search parameters
   const catalogResult = await getCatalogProducts({
     gender: campaign.scope?.gender,
+    categorySlugs: categories,
     sizes,
     colors,
-    brandSlug: search.brand,
+    brandSlugs: brands,
     sortBy: search.sort || "newest",
     minPricePaise: search.minPrice ? parseInt(search.minPrice, 10) * 100 : undefined,
     maxPricePaise: search.maxPrice ? parseInt(search.maxPrice, 10) * 100 : undefined,
@@ -279,6 +277,10 @@ export default async function SaleLandingPage({ params, searchParams }: SalePage
         title={campaign.name}
         subtitle={`Showing ${filteredProducts.length} items covered by ${campaign.name}`}
         genderFilter={campaign.scope?.gender}
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: campaign.name },
+        ]}
       />
     </div>
   );

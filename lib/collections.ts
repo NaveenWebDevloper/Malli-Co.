@@ -29,6 +29,7 @@ export interface CollectionProductItem {
   colorSwatches: Array<{
     name: string;
     hex: string;
+    image?: string;
   }>;
   availableSizes: string[];
   totalStock: number;
@@ -406,10 +407,11 @@ export async function resolveCollectionProducts(
     const priceableVariant = primaryVariant
       ? {
           pricePaise: primaryVariant.pricePaise,
-          compareAtPricePaise: primaryVariant.compareAtPricePaise,
+          compareAtPricePaise: primaryVariant.compareAtPricePaise ?? product.compareAtPricePaise,
         }
       : {
           pricePaise: product.basePricePaise,
+          compareAtPricePaise: product.compareAtPricePaise,
         };
 
     const pricing = resolvePrice(priceableVariant, product, activeCampaigns, now);
@@ -438,9 +440,28 @@ export async function resolveCollectionProducts(
           }
         : undefined;
 
+    const colorPrimaryImgMap = new Map<string, string>();
+    for (const v of pVariants) {
+      const cName =
+        v.options instanceof Map
+          ? v.options.get("Color")
+          : (v.options as Record<string, string> | undefined)?.Color;
+      if (!cName || colorPrimaryImgMap.has(cName)) continue;
+      const validImg = (v.images || []).find(
+        (img) => Boolean(img) && !img.includes("simulated_"),
+      );
+      if (validImg) {
+        colorPrimaryImgMap.set(cName, validImg);
+      }
+    }
+    const hasDistinctColorImgs = new Set(colorPrimaryImgMap.values()).size > 1;
+
     const colorSwatches = Array.from(colorSet).map((name) => ({
       name,
       hex: getColorHex(name),
+      ...(hasDistinctColorImgs && colorPrimaryImgMap.get(name)
+        ? { image: colorPrimaryImgMap.get(name) }
+        : {}),
     }));
 
     resolvedMap.set(pId, {

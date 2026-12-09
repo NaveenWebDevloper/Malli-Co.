@@ -108,7 +108,7 @@ export function NavigationProgressBar() {
       aria-label="Loading page"
     >
       <div
-        className="h-full bg-gradient-to-r from-[#D4AF37] via-[#C5A059] to-[#8C7A58] shadow-[0_0_12px_rgba(212,175,55,0.7)]"
+        className="h-full bg-gradient-to-r from-[#F5B817] via-[#F7C63F] to-[#10264B] shadow-[0_0_12px_rgba(245,184,23,0.7)]"
         style={{
           width: `${progress}%`,
           opacity: progress === 100 ? 0 : 1,

@@ -57,11 +57,11 @@ export default async function OrderConfirmedPage({
 
   if (!isOwner && !isAdmin && !isGuestAuthorized) {
     return (
-      <div className="max-w-md mx-auto my-20 p-8 rounded-2xl bg-white border border-[#EAE3D4] text-center space-y-4">
+      <div className="max-w-md mx-auto my-20 p-8 rounded-2xl bg-white border border-neutral-200 text-center space-y-4 font-sans">
         <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 text-xl flex items-center justify-center mx-auto">
           ✕
         </div>
-        <h1 className="text-xl font-sans font-bold text-[#121212]">
+        <h1 className="text-xl font-sans font-bold text-[#10264B]">
           Access Restricted
         </h1>
         <p className="text-xs text-neutral-500 leading-relaxed">
@@ -69,7 +69,7 @@ export default async function OrderConfirmedPage({
         </p>
         <Link
           href={`/login?callbackUrl=/order/confirmed/${encodeURIComponent(orderNumber)}`}
-          className="inline-block px-6 py-2.5 rounded-full bg-[#121212] text-white text-xs font-semibold uppercase tracking-wider"
+          className="inline-block px-6 py-2.5 rounded-full bg-[#10264B] text-white text-xs font-bold uppercase tracking-wider"
         >
           Sign In
         </Link>
@@ -184,13 +184,14 @@ export default async function OrderConfirmedPage({
             />
           </div>
         ) : (
-          <div className="max-w-md mx-auto p-6 rounded-2xl bg-[#FBF9F5] border border-[#EAE3D4] space-y-4 text-center">
+          <div className="max-w-md mx-auto p-6 rounded-2xl bg-[#F8FAFC] border border-neutral-200 space-y-4 text-center">
             <p className="text-xs text-neutral-600">
-              Total Payable: <strong className="text-base text-black">{formatCurrency(order.totals.totalPaise)}</strong>
+              Total Payable: <strong className="text-base text-[#10264B]">{formatCurrency(order.totals.totalPaise)}</strong>
             </p>
             <OrderPaymentRetryButton
               orderNumber={order.orderNumber}
               razorpayOrderId={order.paymentDetails?.razorpayOrderId}
+              keyId={process.env.RAZORPAY_KEY_ID}
               amountPaise={order.totals.totalPaise}
               customer={{
                 name: order.shippingAddress.name,
@@ -399,7 +400,16 @@ export default async function OrderConfirmedPage({
             </span>
           </div>
 
-          {order.totals.discountPaise > 0 && (
+          {(order.totals.couponDiscountPaise || 0) > 0 && order.totals.couponCode && (
+            <div className="flex justify-between text-emerald-700 font-semibold">
+              <span>Promo Code ({order.totals.couponCode})</span>
+              <span className="font-mono">
+                -{formatCurrency(order.totals.couponDiscountPaise || 0)}
+              </span>
+            </div>
+          )}
+
+          {order.totals.discountPaise > 0 && !(order.totals.couponDiscountPaise || 0) && (
             <div className="flex justify-between text-emerald-700 font-semibold">
               <span>Promotional Savings</span>
               <span className="font-mono">

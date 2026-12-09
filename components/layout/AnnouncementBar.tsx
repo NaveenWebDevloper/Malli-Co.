@@ -149,7 +149,7 @@ export function AnnouncementBar() {
         duration: prefersReducedMotion ? 0.01 : 0.25,
         ease: "easeInOut",
       }}
-      className="fixed top-0 inset-x-0 z-50 h-[36px] bg-[#0A0A0A] text-[#FBF9F5] border-b border-white/10 select-none shadow-sm"
+      className="fixed top-0 inset-x-0 z-50 h-[36px] bg-[#10264B] text-white border-b border-white/10 select-none shadow-sm"
       role="region"
       aria-label="Storewide Promotion Announcement"
       aria-live="off"
@@ -159,11 +159,11 @@ export function AnnouncementBar() {
 
         <Link
           href={`/sale/${campaign.slug}`}
-          className="group inline-flex items-center justify-center gap-2 text-[10.5px] sm:text-[11.5px] font-sans font-semibold uppercase tracking-[0.16em] sm:tracking-[0.20em] text-[#FBF9F5]/90 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/80"
+          className="group inline-flex items-center justify-center gap-2 text-[10.5px] sm:text-[11.5px] font-sans font-semibold uppercase tracking-[0.16em] sm:tracking-[0.20em] text-white/95 hover:text-[#F5B817] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F5B817]"
         >
           <span>{bannerText}</span>
           <span
-            className="text-xs transition-transform duration-200 group-hover:translate-x-1"
+            className="text-xs text-[#F5B817] transition-transform duration-200 group-hover:translate-x-1"
             aria-hidden="true"
           >
             →

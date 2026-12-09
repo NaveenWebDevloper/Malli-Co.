@@ -274,6 +274,9 @@ export async function POST(req: NextRequest) {
             gender: data.gender,
             type: data.type,
             basePricePaise: rupeesToPaise(data.basePrice),
+            compareAtPricePaise: data.compareAtPrice
+              ? rupeesToPaise(data.compareAtPrice)
+              : undefined,
             status: data.status,
             images: data.images,
             productAttributes: data.productAttributes.map((attr) => ({

@@ -46,6 +46,11 @@ export const LUXURY_COLOR_PALETTE: Record<string, string> = {
   "ash grey": "#B2BEB5",
   "ash gray": "#B2BEB5",
   silver: "#C0C0C0",
+  "silver gray": "#B8BDC2",
+  "silver grey": "#B8BDC2",
+  "graphite grey": "#474A51",
+  "graphite gray": "#474A51",
+  "charcoal black": "#232629",
   lead: "#4A4E51",
   gunmetal: "#2C3539",
   anthracite: "#292C2D",
@@ -89,8 +94,8 @@ export const LUXURY_COLOR_PALETTE: Record<string, string> = {
   "sage green": "#9CAF88",
   forest: "#228B22",
   "forest green": "#228B22",
-  "emerald green": "#50C878",
-  emerald: "#50C878",
+  "emerald green": "#059669",
+  emerald: "#059669",
   pine: "#2D5A27",
   "pine green": "#2D5A27",
   moss: "#8A9A5B",
@@ -124,8 +129,10 @@ export const LUXURY_COLOR_PALETTE: Record<string, string> = {
   bronze: "#CD7F32",
   cappuccino: "#A47449",
   espresso: "#362B28",
+  "chocolate brown": "#3D2B1F",
   coffee: "#4B3621",
   chocolate: "#3D2B1F",
+  "rust red": "#B7410E",
   mocha: "#4A3B32",
   mahogany: "#4A0E17",
   caramel: "#AF6F2D",
@@ -152,7 +159,9 @@ export const LUXURY_COLOR_PALETTE: Record<string, string> = {
   scarlet: "#FF2400",
 
   // Pinks & Corals
-  pink: "#FFC0CB",
+  pink: "#EC4899",
+  "rani pink": "#C2185B",
+  "hot pink": "#DB2777",
   "baby pink": "#F4C2C2",
   "dusty pink": "#DCAE96",
   "blush pink": "#FFD1DC",
@@ -177,9 +186,12 @@ export const LUXURY_COLOR_PALETTE: Record<string, string> = {
 
   // Yellows & Oranges
   yellow: "#EAB308",
+  "pastel yellow": "#FDE68A",
+  "mustard yellow": "#D4AF37",
   "light yellow": "#FEF08A",
   lemon: "#FFF44F",
-  orange: "#F97316",
+  orange: "#EA580C",
+  "coral orange": "#EA580C",
   tangerine: "#F28500",
   apricot: "#FBCEB1",
 };
@@ -209,7 +221,12 @@ export function getColorHex(colorName?: string | null): string {
     return raw.toUpperCase();
   }
 
-  const normalized = raw.toLowerCase().replace(/[_-]/g, " ").replace(/\s+/g, " ");
+  const normalized = raw
+    .toLowerCase()
+    .replace(/[.,;:!?]+$/g, "")
+    .replace(/[_-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
   // 2. Direct Match in Palette
   if (LUXURY_COLOR_PALETTE[normalized]) {
@@ -231,8 +248,14 @@ export function getColorHex(colorName?: string | null): string {
     }
   }
 
-  // 4. Multi-word Fallback: check each component word from left to right
+  // 4. Multi-word Fallback: check 2-word phrases first, then individual words left-to-right
   const words = normalized.split(" ");
+  for (let i = 0; i < words.length - 1; i++) {
+    const bigram = `${words[i]} ${words[i + 1]}`;
+    if (LUXURY_COLOR_PALETTE[bigram]) {
+      return LUXURY_COLOR_PALETTE[bigram];
+    }
+  }
   for (const word of words) {
     if (LUXURY_COLOR_PALETTE[word]) {
       return LUXURY_COLOR_PALETTE[word];
@@ -241,6 +264,41 @@ export function getColorHex(colorName?: string | null): string {
 
   // 5. Neutral atelier luxury fallback
   return "#A39783";
+}
+
+/**
+ * Extracts 1-2 distinct hex targets for compound or multi-tone color names
+ * such as "Brown & Mustard", "Green & White with floral checks", or "Dusty Pink & Grey.".
+ */
+export function parseColorComponents(colorName?: string | null): string[] {
+  if (!colorName) return ["#A39783"];
+
+  const cleaned = colorName
+    .trim()
+    .replace(/[.,;:!?]+$/g, "")
+    .replace(/\s+with\s+.*$/i, "")
+    .trim();
+
+  if (!cleaned) return ["#A39783"];
+
+  const parts = cleaned
+    .split(/\s*(?:&|\/|\band\b|\+)\s*/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const resolved: string[] = [];
+  for (const part of parts) {
+    const hex = getColorHex(part);
+    if (!resolved.includes(hex)) {
+      resolved.push(hex);
+    }
+  }
+
+  if (resolved.length > 0) {
+    return resolved.slice(0, 2);
+  }
+
+  return [getColorHex(colorName)];
 }
 
 /**

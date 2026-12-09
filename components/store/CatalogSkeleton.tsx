@@ -7,59 +7,67 @@ export interface CatalogSkeletonProps {
 export function CatalogSkeleton({ title = "Collection" }: CatalogSkeletonProps) {
   return (
     <div
-      className="w-[calc(100%-32px)] lg:w-[80%] mx-auto py-8 sm:py-12 isolate"
+      className="min-h-screen bg-[#F8FAFC] py-6 sm:py-8 isolate"
       aria-busy="true"
       aria-label={`Loading ${title}`}
     >
-      {/* Breadcrumb Skeleton */}
-      <div className="flex items-center space-x-2 mb-6">
-        <div className="h-3.5 w-12 rounded bg-[#EAE3D4]/80 animate-pulse" />
-        <span className="text-neutral-300">/</span>
-        <div className="h-3.5 w-24 rounded bg-[#EAE3D4]/80 animate-pulse" />
-      </div>
-
-      {/* Header Banner Skeleton */}
-      <div className="mb-8 border-b border-[#EAE3D4]/90 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-3">
-          <div className="h-9 sm:h-11 w-56 sm:w-80 rounded-lg bg-[#EAE3D4] animate-pulse" />
-          <div className="h-4 w-72 sm:w-96 max-w-full rounded bg-neutral-200/70 animate-pulse" />
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Breadcrumb Skeleton */}
+        <div className="flex items-center space-x-2 mb-5">
+          <div className="h-3.5 w-12 rounded bg-neutral-200 animate-pulse" />
+          <span className="text-neutral-300">&gt;</span>
+          <div className="h-3.5 w-28 rounded bg-neutral-200 animate-pulse" />
         </div>
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-24 rounded-full bg-[#EAE3D4]/70 animate-pulse" />
-          <div className="h-9 w-36 rounded-full bg-[#EAE3D4]/70 animate-pulse" />
-        </div>
-      </div>
 
-      {/* Product Grid Skeleton (8 luxury cards) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-        {Array.from({ length: 8 }).map((_, idx) => (
-          <div key={idx} className="flex flex-col space-y-3.5">
-            {/* Image Placeholder with shimmer */}
-            <div className="relative aspect-[3/4] w-full rounded-2xl bg-[#EAE3D4]/50 overflow-hidden isolate shadow-sm border border-[#EAE3D4]/60">
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent animate-shimmer" />
+        <div className="flex flex-col md:flex-row items-start gap-6 lg:gap-7">
+          {/* Sidebar Skeleton */}
+          <div className="hidden md:block w-72 lg:w-[340px] xl:w-[370px] flex-shrink-0 rounded-2xl bg-white border border-neutral-200/80 p-5 sm:p-6 space-y-5">
+            <div className="flex justify-between">
+              <div className="h-5 w-16 rounded bg-neutral-200 animate-pulse" />
+              <div className="h-4 w-14 rounded bg-neutral-200 animate-pulse" />
+            </div>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="pt-4 border-t border-neutral-100 space-y-2.5">
+                <div className="h-4 w-24 rounded bg-neutral-200 animate-pulse" />
+                <div className="h-3.5 w-36 rounded bg-neutral-100 animate-pulse" />
+                <div className="h-3.5 w-32 rounded bg-neutral-100 animate-pulse" />
+                <div className="h-3.5 w-28 rounded bg-neutral-100 animate-pulse" />
+              </div>
+            ))}
+          </div>
+
+          {/* Main Grid Skeleton */}
+          <div className="flex-1 w-full">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="h-7 w-56 rounded-lg bg-neutral-200 animate-pulse" />
+              <div className="h-9 w-36 rounded-xl bg-white border border-neutral-200 animate-pulse" />
             </div>
 
-            {/* Typography lines */}
-            <div className="space-y-2 pt-0.5">
-              <div className="h-3 w-16 rounded bg-neutral-200/70 animate-pulse" />
-              <div className="h-4 w-5/6 rounded bg-neutral-300/80 animate-pulse" />
-              <div className="flex items-center space-x-2 pt-0.5">
-                <div className="h-4 w-20 rounded bg-neutral-400/70 animate-pulse" />
-                <div className="h-3.5 w-14 rounded bg-neutral-200/60 animate-pulse" />
-              </div>
-              {/* Color swatches */}
-              <div className="flex items-center space-x-1.5 pt-1">
-                <div className="w-3.5 h-3.5 rounded-full bg-neutral-300/80 animate-pulse" />
-                <div className="w-3.5 h-3.5 rounded-full bg-neutral-300/80 animate-pulse" />
-                <div className="w-3.5 h-3.5 rounded-full bg-neutral-300/80 animate-pulse" />
-              </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl bg-white border border-neutral-200/80 p-2 pb-4 space-y-3"
+                >
+                  <div className="relative aspect-[4/5] w-full rounded-xl bg-[#F4F5F7] overflow-hidden isolate">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent animate-shimmer" />
+                  </div>
+                  <div className="px-1 space-y-2">
+                    <div className="h-4 w-5/6 rounded bg-neutral-200 animate-pulse" />
+                    <div className="flex items-center space-x-2">
+                      <div className="h-4 w-16 rounded bg-neutral-300/70 animate-pulse" />
+                      <div className="h-3.5 w-12 rounded bg-neutral-100 animate-pulse" />
+                      <div className="h-4 w-14 rounded-full bg-rose-100/70 animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );
 }
 
 export default CatalogSkeleton;
-

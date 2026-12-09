@@ -31,6 +31,7 @@ export interface IProduct extends Document {
   gender: ProductGender;
   type: ProductType;
   basePricePaise: number; // Stored in integer paise (Rule 2)
+  compareAtPricePaise?: number; // Optional product-level MRP / compare-at price in paise
   status: ProductStatus;
   images: string[];
   productAttributes: IProductAttribute[];
@@ -81,6 +82,10 @@ const ProductSchema = new Schema<IProduct>(
     basePricePaise: {
       type: Number,
       required: true,
+      min: 0,
+    },
+    compareAtPricePaise: {
+      type: Number,
       min: 0,
     },
     status: {

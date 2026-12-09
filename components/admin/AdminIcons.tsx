@@ -40,6 +40,25 @@ export function IconSales({ className = "w-5 h-5", ...props }: IconProps) {
   );
 }
 
+export function IconDiscounts({ className = "w-5 h-5", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M19 5L5 19" />
+      <circle cx="6.5" cy="6.5" r="2.5" />
+      <circle cx="17.5" cy="17.5" r="2.5" />
+    </svg>
+  );
+}
+
 export function IconCollections({ className = "w-5 h-5", ...props }: IconProps) {
   return (
     <svg

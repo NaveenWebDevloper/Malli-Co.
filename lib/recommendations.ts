@@ -30,6 +30,7 @@ export interface FormattedProductInput {
   gender: "MEN" | "KIDS";
   type: "SIMPLE" | "VARIABLE";
   basePricePaise: number;
+  compareAtPricePaise?: number;
   status?: "ACTIVE" | "DRAFT";
   createdAt?: Date | string;
   images?: string[];
@@ -122,11 +123,11 @@ export async function formatCatalogItems(
     const priceableVariant = primaryVariant
       ? {
           pricePaise: primaryVariant.pricePaise,
-          compareAtPricePaise: primaryVariant.compareAtPricePaise,
+          compareAtPricePaise: primaryVariant.compareAtPricePaise ?? product.compareAtPricePaise,
         }
       : {
           pricePaise: product.basePricePaise,
-          compareAtPricePaise: compareAtPrice,
+          compareAtPricePaise: compareAtPrice ?? product.compareAtPricePaise,
         };
 
     const pricing = resolvePrice(priceableVariant, product, activeCampaigns);

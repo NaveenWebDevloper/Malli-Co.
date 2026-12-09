@@ -37,8 +37,8 @@ export default async function CustomerOrderDetailPage({
 
   if (!isOwner && !isAdmin) {
     return (
-      <div className="max-w-md mx-auto my-20 p-8 rounded-2xl bg-white border border-[#EAE3D4] text-center space-y-4">
-        <h1 className="text-xl font-sans font-bold text-[#121212]">
+      <div className="max-w-md mx-auto my-20 p-8 rounded-2xl bg-white border border-neutral-200 text-center space-y-4 font-sans">
+        <h1 className="text-xl font-sans font-bold text-[#10264B]">
           Access Denied
         </h1>
         <p className="text-xs text-neutral-500">
@@ -46,7 +46,7 @@ export default async function CustomerOrderDetailPage({
         </p>
         <Link
           href="/account"
-          className="inline-block px-6 py-2.5 rounded-full bg-[#121212] text-white text-xs font-semibold uppercase tracking-wider"
+          className="inline-block px-6 py-2.5 rounded-full bg-[#10264B] text-white text-xs font-bold uppercase tracking-wider"
         >
           Return to My Account
         </Link>
@@ -57,23 +57,23 @@ export default async function CustomerOrderDetailPage({
   const isPaid = order.paymentStatus === "PAID";
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8 font-sans text-[#10264B]">
       {/* Breadcrumb */}
       <nav className="text-xs text-neutral-500 space-x-2">
-        <Link href="/account" className="hover:text-black">
+        <Link href="/account" className="hover:text-[#10264B]">
           My Account
         </Link>
         <span>/</span>
-        <span className="text-black font-semibold">Order #{order.orderNumber}</span>
+        <span className="text-[#10264B] font-semibold">Order #{order.orderNumber}</span>
       </nav>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#EAE3D4]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-neutral-200">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8C7A58]">
+          <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#F5B817]">
             Order Status: {order.status}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-sans font-black uppercase tracking-tight text-[#121212] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-sans font-black uppercase tracking-tight text-[#10264B] mt-1">
             Order #{order.orderNumber}
           </h1>
           <p className="text-xs text-neutral-500 mt-1">
@@ -105,22 +105,32 @@ export default async function CustomerOrderDetailPage({
               Items are temporarily reserved. Please complete payment to avoid order cancellation.
             </p>
           </div>
-          <OrderPaymentRetryButton
-            orderNumber={order.orderNumber}
-            razorpayOrderId={order.paymentDetails?.razorpayOrderId}
-            amountPaise={order.totals.totalPaise}
-            customer={{
-              name: order.shippingAddress.name,
-              email: order.shippingAddress.phone || "",
-              phone: order.shippingAddress.phone,
-            }}
-          />
+          {order.paymentMethod === "MANUAL_UPI" ? (
+            <Link
+              href={`/checkout/payment/${encodeURIComponent(order.orderNumber)}`}
+              className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-[#10264B] hover:bg-[#0B1B36] text-white text-xs font-bold uppercase tracking-wider transition"
+            >
+              Complete UPI Payment →
+            </Link>
+          ) : (
+            <OrderPaymentRetryButton
+              orderNumber={order.orderNumber}
+              razorpayOrderId={order.paymentDetails?.razorpayOrderId}
+              keyId={process.env.RAZORPAY_KEY_ID}
+              amountPaise={order.totals.totalPaise}
+              customer={{
+                name: order.shippingAddress.name,
+                email: order.shippingAddress.phone || "",
+                phone: order.shippingAddress.phone,
+              }}
+            />
+          )}
         </div>
       )}
 
       {/* Order Items */}
-      <div className="rounded-2xl border border-[#EAE3D4] bg-white p-6 sm:p-8 space-y-4 shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-400 border-b border-[#EAE3D4] pb-3">
+      <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 space-y-4 shadow-sm">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500 border-b border-neutral-200 pb-3">
           Garments Ordered
         </h2>
 
@@ -159,13 +169,13 @@ export default async function CustomerOrderDetailPage({
         </div>
 
         {/* Totals */}
-        <div className="border-t border-[#EAE3D4] pt-4 space-y-2 text-xs text-neutral-600">
+        <div className="border-t border-neutral-200 pt-4 space-y-2 text-xs text-neutral-600">
           <div className="flex justify-between">
             <span>Subtotal</span>
             <span className="font-mono">{formatCurrency(order.totals.subtotalPaise)}</span>
           </div>
           {order.totals.discountPaise > 0 && (
-            <div className="flex justify-between text-emerald-800 font-semibold">
+            <div className="flex justify-between text-emerald-700 font-semibold">
               <span>Promotional Savings</span>
               <span className="font-mono">-{formatCurrency(order.totals.discountPaise)}</span>
             </div>
@@ -180,24 +190,24 @@ export default async function CustomerOrderDetailPage({
             <span>GST (5% Included)</span>
             <span className="font-mono">{formatCurrency(order.totals.taxPaise)}</span>
           </div>
-          <div className="flex justify-between font-bold text-neutral-900 text-sm pt-2 border-t border-neutral-100">
+          <div className="flex justify-between font-extrabold text-[#10264B] text-sm pt-2 border-t border-neutral-200">
             <span>Total Paid</span>
-            <span className="font-mono text-black">{formatCurrency(order.totals.totalPaise)}</span>
+            <span className="font-mono text-[#10264B]">{formatCurrency(order.totals.totalPaise)}</span>
           </div>
         </div>
       </div>
 
       {/* Timeline */}
-      <div className="rounded-2xl border border-[#EAE3D4] bg-white p-6 sm:p-8 space-y-4 shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-400 border-b border-[#EAE3D4] pb-3">
+      <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 space-y-4 shadow-sm">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500 border-b border-neutral-200 pb-3">
           Order Timeline
         </h2>
         <div className="space-y-3">
           {order.timeline.map((event, idx) => (
             <div key={idx} className="flex items-start gap-3 text-xs">
-              <span className="w-2 h-2 rounded-full bg-[#8C7A58] mt-1.5 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#F5B817] mt-1.5 shrink-0" />
               <div>
-                <p className="font-semibold text-neutral-900">{event.status}</p>
+                <p className="font-semibold text-[#10264B]">{event.status}</p>
                 {event.note && <p className="text-neutral-500 text-[11px]">{event.note}</p>}
                 <p className="font-mono text-[10px] text-neutral-400 mt-0.5">
                   {new Date(event.timestamp).toLocaleString("en-IN")}

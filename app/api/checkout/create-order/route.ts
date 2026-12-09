@@ -16,6 +16,8 @@ import {
 import { getActiveCampaigns, resolvePrice } from "../../../../lib/pricing.ts";
 import { releaseExpiredOrders } from "../../../../lib/orders.ts";
 import { getStorePaymentSettings } from "../../../../lib/settings.ts";
+import { validateCouponForSubtotal } from "../../../../lib/coupons.ts";
+import { Coupon } from "../../../../models/Coupon.ts";
 
 export async function POST(req: NextRequest) {
   await connectDB();
@@ -43,9 +45,25 @@ export async function POST(req: NextRequest) {
     items: requestedItems,
     shippingAddress,
     paymentMethod = "MANUAL_UPI",
+    couponCode,
     saveAddress,
     notes,
   } = parsed.data;
+
+  // Enforce server-configured payment gateway activation before creating reservations
+  const paymentSettings = await getStorePaymentSettings();
+  if (paymentMethod === "RAZORPAY" && !paymentSettings.razorpayActive) {
+    return NextResponse.json(
+      { error: "Razorpay payment gateway is currently disabled or not configured." },
+      { status: 400 },
+    );
+  }
+  if (paymentMethod === "MANUAL_UPI" && !paymentSettings.manualUpiEnabled) {
+    return NextResponse.json(
+      { error: "Manual UPI payment is currently disabled. Please pay via Razorpay." },
+      { status: 400 },
+    );
+  }
 
   // Opportunistically release any expired held orders in the background
   releaseExpiredOrders().catch((err) => {
@@ -176,14 +194,33 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  let couponDiscountPaise = 0;
+  let appliedCouponCode: string | undefined;
+  let appliedCouponId: string | undefined;
+
+  if (couponCode && couponCode.trim()) {
+    const couponCheck = await validateCouponForSubtotal(couponCode, subtotalPaise, now);
+    if (!couponCheck.valid || !couponCheck.coupon) {
+      return NextResponse.json(
+        { error: couponCheck.message || "Invalid or expired promo code." },
+        { status: 400 },
+      );
+    }
+    couponDiscountPaise = couponCheck.discountPaise;
+    appliedCouponCode = couponCheck.coupon.code;
+    appliedCouponId = couponCheck.coupon.id;
+  }
+
+  const payableSubtotalPaise = Math.max(0, subtotalPaise - couponDiscountPaise);
+
   const shippingPaise =
-    subtotalPaise >= FREE_SHIPPING_THRESHOLD_PAISE
+    payableSubtotalPaise >= FREE_SHIPPING_THRESHOLD_PAISE
       ? 0
       : STANDARD_SHIPPING_PAISE;
 
-  // 5% GST computed strictly on discounted selling price (subtotalPaise)
-  const taxPaise = Math.round(subtotalPaise * 0.05);
-  const totalPaise = subtotalPaise + shippingPaise + taxPaise;
+  // 5% GST computed strictly on final discounted selling price
+  const taxPaise = Math.round(payableSubtotalPaise * 0.05);
+  const totalPaise = payableSubtotalPaise + shippingPaise + taxPaise;
 
   // Resolve or create Customer record
   let customerId: mongoose.Types.ObjectId;
@@ -309,6 +346,29 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      // 1b. Atomically increment Coupon usage if a promo code was applied
+      if (appliedCouponId) {
+        const couponUpdated = await Coupon.findOneAndUpdate(
+          {
+            _id: appliedCouponId,
+            active: true,
+            $or: [
+              { usageLimit: { $exists: false } },
+              { usageLimit: null },
+              { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
+            ],
+          },
+          { $inc: { usedCount: 1 } },
+          { session: sessionDB, new: true },
+        );
+
+        if (!couponUpdated) {
+          throw new Error(
+            `Promo code ${appliedCouponCode} is no longer available or reached its usage limit.`,
+          );
+        }
+      }
+
       // 2. Create Order in MongoDB with status PENDING
       const [order] = await Order.create(
         [
@@ -328,7 +388,9 @@ export async function POST(req: NextRequest) {
               subtotalPaise,
               shippingPaise,
               taxPaise,
-              discountPaise,
+              discountPaise: discountPaise + couponDiscountPaise,
+              ...(appliedCouponCode ? { couponCode: appliedCouponCode } : {}),
+              couponDiscountPaise,
               totalPaise,
             },
             shippingAddress: {
@@ -388,7 +450,6 @@ export async function POST(req: NextRequest) {
       // Graceful fallback for environments where cookies() is restricted
     }
 
-    const paymentSettings = await getStorePaymentSettings();
     const amountRupees = (totalPaise / 100).toFixed(2);
     const upiUri = `upi://pay?pa=${paymentSettings.storeUpiId}&pn=${encodeURIComponent(
       paymentSettings.storeUpiName,
@@ -542,6 +603,7 @@ export async function POST(req: NextRequest) {
     success: true,
     orderId: createdOrder._id.toString(),
     orderNumber: createdOrder.orderNumber,
+    paymentMethod: "RAZORPAY",
     razorpayOrderId,
     amountPaise: totalPaise,
     currency: "INR",

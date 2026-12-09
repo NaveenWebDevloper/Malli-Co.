@@ -102,6 +102,8 @@ export const OrderItemSchema = new Schema<IOrderItem>(
 export interface IOrderTotals {
   subtotalPaise: number;
   discountPaise: number;
+  couponCode?: string;
+  couponDiscountPaise?: number;
   shippingPaise: number;
   taxPaise: number;
   totalPaise: number;
@@ -111,6 +113,8 @@ export const OrderTotalsSchema = new Schema<IOrderTotals>(
   {
     subtotalPaise: { type: Number, required: true, min: 0 },
     discountPaise: { type: Number, default: 0, min: 0 },
+    couponCode: { type: String, trim: true, uppercase: true },
+    couponDiscountPaise: { type: Number, default: 0, min: 0 },
     shippingPaise: { type: Number, default: 0, min: 0 },
     taxPaise: { type: Number, default: 0, min: 0 },
     totalPaise: { type: Number, required: true, min: 0 },

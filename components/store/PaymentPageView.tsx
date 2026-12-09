@@ -23,6 +23,8 @@ export interface PaymentPageProps {
   shippingPaise: number;
   taxPaise: number;
   discountPaise: number;
+  couponCode?: string;
+  couponDiscountPaise?: number;
   expiresAt?: string;
   items: PaymentPageItem[];
   shippingAddress: {
@@ -50,6 +52,8 @@ export function PaymentPageView({
   shippingPaise,
   taxPaise,
   discountPaise,
+  couponCode,
+  couponDiscountPaise = 0,
   expiresAt,
   items,
   shippingAddress,
@@ -150,21 +154,21 @@ export function PaymentPageView({
   const amountRupees = (totalPaise / 100).toFixed(2);
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-[#121212] py-8 sm:py-14">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#10264B] py-8 sm:py-14 font-sans">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Navigation Step Indicator */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#EAE3D4]">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-neutral-200">
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.25em] text-[#8C7A58]">
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.25em] text-[#F5B817]">
               <span>Checkout</span>
               <span>/</span>
-              <span className="text-[#121212]">Step 2 of 2: Payment</span>
+              <span className="text-[#10264B]">Step 2 of 2: Payment</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-sans font-black uppercase tracking-tight text-[#121212] mt-1">
+            <h1 className="text-2xl sm:text-3xl font-sans font-black uppercase tracking-tight text-[#10264B] mt-1">
               Complete Your UPI Payment
             </h1>
             <p className="text-xs font-mono text-neutral-500 mt-0.5">
-              Order Reference: <strong className="text-black">#{orderNumber}</strong>
+              Order Reference: <strong className="text-[#10264B]">#{orderNumber}</strong>
             </p>
           </div>
 
@@ -197,12 +201,12 @@ export function PaymentPageView({
           {/* Left Column: Interactive Payment & QR Area (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
             {/* Amount Banner Card */}
-            <div className="rounded-2xl border border-[#EAE3D4] bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
                   Exact Payable Total
                 </span>
-                <span className="text-3xl sm:text-4xl font-mono font-black text-[#121212]">
+                <span className="text-3xl sm:text-4xl font-mono font-black text-[#10264B]">
                   {formatCurrency(totalPaise)}
                 </span>
                 <span className="text-[11px] text-neutral-500 block mt-0.5">
@@ -213,19 +217,19 @@ export function PaymentPageView({
               <button
                 type="button"
                 onClick={() => handleCopy(amountRupees, "amount")}
-                className="self-start sm:self-auto px-4 py-2 rounded-xl border border-[#DDD4C1] bg-[#FBF9F5] hover:bg-neutral-100 text-xs font-bold text-neutral-800 transition shadow-sm"
+                className="self-start sm:self-auto px-4 py-2 rounded-xl border border-neutral-200 bg-[#F8FAFC] hover:bg-neutral-100 text-xs font-bold text-[#10264B] transition shadow-sm"
               >
                 {copiedField === "amount" ? "✓ Amount Copied" : "Copy Amount"}
               </button>
             </div>
 
             {/* QR Scanner & Mobile App Deep Link Card */}
-            <div className="rounded-2xl border border-[#EAE3D4] bg-white p-6 sm:p-8 shadow-sm space-y-6 text-center">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-6 text-center">
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7A58] block">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F5B817] block">
                   Scan &amp; Pay via UPI
                 </span>
-                <h2 className="text-lg sm:text-xl font-sans font-black uppercase text-[#121212]">
+                <h2 className="text-lg sm:text-xl font-sans font-black uppercase text-[#10264B]">
                   Scan with GPay, PhonePe, Paytm, or BHIM
                 </h2>
                 <p className="text-xs text-neutral-500 max-w-md mx-auto">
@@ -235,14 +239,14 @@ export function PaymentPageView({
 
               {/* Standee vs Dynamic QR Toggle (if store uploaded a physical standee) */}
               {upiDetails.qrImage && (
-                <div className="inline-flex rounded-xl bg-[#F0EBE1] p-1 text-xs">
+                <div className="inline-flex rounded-xl bg-[#F4F5F7] p-1 text-xs">
                   <button
                     type="button"
                     onClick={() => setViewMode("standee")}
                     className={`px-4 py-1.5 rounded-lg font-bold transition ${
                       viewMode === "standee"
-                        ? "bg-white text-black shadow-sm"
-                        : "text-neutral-500 hover:text-black"
+                        ? "bg-white text-[#10264B] shadow-sm"
+                        : "text-neutral-500 hover:text-[#10264B]"
                     }`}
                   >
                     Official Store Scanner
@@ -252,8 +256,8 @@ export function PaymentPageView({
                     onClick={() => setViewMode("dynamic")}
                     className={`px-4 py-1.5 rounded-lg font-bold transition ${
                       viewMode === "dynamic"
-                        ? "bg-white text-black shadow-sm"
-                        : "text-neutral-500 hover:text-black"
+                        ? "bg-white text-[#10264B] shadow-sm"
+                        : "text-neutral-500 hover:text-[#10264B]"
                     }`}
                   >
                     Auto-Filled Amount QR
@@ -262,7 +266,7 @@ export function PaymentPageView({
               )}
 
               {/* QR Code Presentation Box */}
-              <div className="inline-block p-4 sm:p-5 rounded-3xl bg-white border-2 border-[#EAE3D4] shadow-md">
+              <div className="inline-block p-4 sm:p-5 rounded-3xl bg-white border-2 border-neutral-200 shadow-md">
                 {viewMode === "standee" &&
                 upiDetails.qrImage &&
                 (upiDetails.qrImage.startsWith("/") ||
@@ -292,7 +296,7 @@ export function PaymentPageView({
               <div>
                 <a
                   href={upiDetails.upiUri}
-                  className="inline-flex items-center justify-center gap-2.5 w-full py-4 px-6 rounded-2xl bg-[#8C7A58] hover:bg-[#786746] text-white text-xs font-bold uppercase tracking-[0.15em] transition shadow-lg active:scale-[0.99] sm:hidden"
+                  className="inline-flex items-center justify-center gap-2.5 w-full py-4 px-6 rounded-2xl bg-[#F5B817] hover:bg-[#E5A707] text-[#10264B] text-xs font-extrabold uppercase tracking-[0.15em] transition shadow-lg active:scale-[0.99] sm:hidden"
                 >
                   <span className="text-base">📲</span>
                   <span>Tap to Pay in Any UPI App</span>
@@ -300,19 +304,19 @@ export function PaymentPageView({
               </div>
 
               {/* Store UPI ID Display & Copy */}
-              <div className="max-w-md mx-auto p-4 rounded-xl bg-[#FBF9F5] border border-[#EAE3D4] flex items-center justify-between text-xs">
+              <div className="max-w-md mx-auto p-4 rounded-xl bg-[#F8FAFC] border border-neutral-200 flex items-center justify-between text-xs">
                 <div className="text-left overflow-hidden mr-3">
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider block">
+                  <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider block">
                     Store UPI ID ({upiDetails.payeeName})
                   </span>
-                  <span className="font-mono font-bold text-neutral-900 text-sm truncate block mt-0.5">
+                  <span className="font-mono font-bold text-[#10264B] text-sm truncate block mt-0.5">
                     {upiDetails.upiId}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy(upiDetails.upiId, "upiId")}
-                  className="px-3.5 py-2 rounded-lg bg-[#121212] text-white text-[11px] font-bold hover:bg-neutral-800 transition whitespace-nowrap shadow-sm"
+                  className="px-3.5 py-2 rounded-lg bg-[#10264B] text-white text-[11px] font-bold hover:bg-[#0B1B36] transition whitespace-nowrap shadow-sm"
                 >
                   {copiedField === "upiId" ? "✓ Copied" : "Copy UPI ID"}
                 </button>
@@ -320,8 +324,8 @@ export function PaymentPageView({
             </div>
 
             {/* Step-by-Step Guidance Box */}
-            <div className="rounded-2xl border border-[#EAE3D4] bg-[#FBF9F5] p-5 text-xs text-neutral-600 leading-relaxed space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C7A58] block">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-5 text-xs text-neutral-600 leading-relaxed space-y-2 shadow-2xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#10264B] block">
                 Simple 3-Step Verification
               </span>
               <p className="whitespace-pre-line text-neutral-700">
@@ -331,12 +335,12 @@ export function PaymentPageView({
             </div>
 
             {/* UTR / Transaction ID Submission Card */}
-            <div className="rounded-2xl border-2 border-[#121212] bg-white p-6 sm:p-8 shadow-md space-y-5">
+            <div className="rounded-2xl border-2 border-[#10264B] bg-white p-6 sm:p-8 shadow-md space-y-5">
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#10264B] bg-[#F5B817]/20 px-2.5 py-0.5 rounded border border-[#F5B817]/50 inline-block">
                   Final Step
                 </span>
-                <h3 className="text-lg font-sans font-black uppercase text-[#121212]">
+                <h3 className="text-lg font-sans font-black uppercase text-[#10264B]">
                   Enter 12-Digit UTR or Transaction ID
                 </h3>
                 <p className="text-xs text-neutral-500">
@@ -355,7 +359,7 @@ export function PaymentPageView({
                       setUtrNumber(e.target.value);
                       setErrorMessage(null);
                     }}
-                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3.5 text-base text-[#121212] focus:border-black focus:outline-none font-mono tracking-wider shadow-inner"
+                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3.5 text-base text-[#10264B] focus:border-[#10264B] focus:outline-none font-mono tracking-wider shadow-inner"
                   />
                   <p className="text-[10px] text-neutral-400 mt-1.5">
                     Found in Google Pay / PhonePe / Paytm payment details under &quot;UPI transaction ID&quot; or &quot;UTR&quot;.
@@ -402,8 +406,8 @@ export function PaymentPageView({
 
           {/* Right Column: Order Summary & Delivery Preview (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-2xl border border-[#EAE3D4] bg-white p-6 shadow-sm space-y-5 text-xs sticky top-24">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-400 pb-3 border-b border-[#EAE3D4]">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm space-y-5 text-xs sticky top-32">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500 pb-3 border-b border-neutral-200">
                 Order Summary ({items.length} items)
               </h2>
 
@@ -411,7 +415,7 @@ export function PaymentPageView({
               <div className="divide-y divide-neutral-100 max-h-72 overflow-y-auto pr-1">
                 {items.map((item, idx) => (
                   <div key={idx} className="flex items-center gap-3 py-3">
-                    <div className="relative h-14 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-[#F0EBE1] border border-[#E8E2D6]">
+                    <div className="relative h-14 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-[#F4F5F7] border border-neutral-200">
                       {item.image &&
                       (item.image.startsWith("/") ||
                         item.image.startsWith("http")) ? (
@@ -444,20 +448,25 @@ export function PaymentPageView({
               </div>
 
               {/* Totals Breakdown */}
-              <div className="space-y-2 pt-3 border-t border-[#EAE3D4] text-neutral-600">
+              <div className="space-y-2 pt-3 border-t border-neutral-200 text-neutral-600">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span className="font-mono">{formatCurrency(subtotalPaise)}</span>
                 </div>
-                {discountPaise > 0 && (
-                  <div className="flex justify-between text-emerald-800 font-semibold">
-                    <span>Discount</span>
+                {couponDiscountPaise > 0 && couponCode ? (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Promo Code ({couponCode})</span>
+                    <span className="font-mono">-{formatCurrency(couponDiscountPaise)}</span>
+                  </div>
+                ) : discountPaise > 0 ? (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Savings Applied</span>
                     <span className="font-mono">-{formatCurrency(discountPaise)}</span>
                   </div>
-                )}
+                ) : null}
                 <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span className="font-semibold text-neutral-900">
+                  <span className="font-semibold text-[#10264B]">
                     {shippingPaise === 0 ? "Complimentary" : formatCurrency(shippingPaise)}
                   </span>
                 </div>
@@ -465,18 +474,18 @@ export function PaymentPageView({
                   <span>Estimated GST (5%)</span>
                   <span className="font-mono">{formatCurrency(taxPaise)}</span>
                 </div>
-                <div className="flex justify-between text-base font-black text-neutral-900 pt-3 border-t border-neutral-900">
+                <div className="flex justify-between text-base font-black text-[#10264B] pt-3 border-t border-neutral-200">
                   <span>Total Payable</span>
                   <span className="font-mono">{formatCurrency(totalPaise)}</span>
                 </div>
               </div>
 
               {/* Shipping Address Preview */}
-              <div className="pt-4 border-t border-[#EAE3D4] space-y-1 text-[11px] text-neutral-500">
+              <div className="pt-4 border-t border-neutral-200 space-y-1 text-[11px] text-neutral-500">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
                   Delivering To
                 </span>
-                <p className="font-semibold text-neutral-900">{shippingAddress.name}</p>
+                <p className="font-semibold text-[#10264B]">{shippingAddress.name}</p>
                 <p>{shippingAddress.street}</p>
                 {shippingAddress.landmark && <p>Near: {shippingAddress.landmark}</p>}
                 <p>
@@ -490,7 +499,7 @@ export function PaymentPageView({
                 <span>Need assistance?</span>
                 <Link
                   href="/account"
-                  className="font-bold text-[#8C7A58] hover:underline"
+                  className="font-bold text-[#10264B] hover:text-[#D39B0A] hover:underline"
                 >
                   Contact Concierge Support
                 </Link>

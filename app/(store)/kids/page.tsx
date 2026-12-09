@@ -25,9 +25,10 @@ export default async function KidsCollectionPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    category?: string | string[];
     size?: string | string[];
     color?: string | string[];
-    brand?: string;
+    brand?: string | string[];
     sort?: "newest" | "price-asc" | "price-desc";
     minPrice?: string;
     maxPrice?: string;
@@ -35,24 +36,20 @@ export default async function KidsCollectionPage({
   }>;
 }) {
   const params = await searchParams;
+  const toArray = (val?: string | string[]) =>
+    Array.isArray(val) ? val : val ? [val] : [];
 
-  const sizes = Array.isArray(params.size)
-    ? params.size
-    : params.size
-    ? [params.size]
-    : [];
-
-  const colors = Array.isArray(params.color)
-    ? params.color
-    : params.color
-    ? [params.color]
-    : [];
+  const categories = toArray(params.category);
+  const sizes = toArray(params.size);
+  const colors = toArray(params.color);
+  const brands = toArray(params.brand);
 
   const catalogResult = await getCatalogProducts({
     gender: "KIDS",
+    categorySlugs: categories,
     sizes,
     colors,
-    brandSlug: params.brand,
+    brandSlugs: brands,
     sortBy: params.sort || "newest",
     minPricePaise: params.minPrice ? parseInt(params.minPrice, 10) * 100 : undefined,
     maxPricePaise: params.maxPrice ? parseInt(params.maxPrice, 10) * 100 : undefined,
@@ -89,6 +86,10 @@ export default async function KidsCollectionPage({
         title="Kids' Collection"
         subtitle="Artisanal celebratory outfits, gentle organic cottons, and joyful heirloom pieces for boys and girls."
         genderFilter="KIDS"
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Kids' Wear" },
+        ]}
       />
     </>
   );

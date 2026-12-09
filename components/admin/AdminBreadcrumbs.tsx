@@ -6,6 +6,7 @@ import Link from "next/link";
 
 const ROUTE_LABELS: Record<string, string> = {
   "/admin": "Dashboard",
+  "/admin/discounts": "Discounts & Coupons",
   "/admin/campaigns": "Sales & Offers",
   "/admin/collections": "Collections",
   "/admin/banners": "Banners",

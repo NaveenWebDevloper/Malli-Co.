@@ -127,7 +127,9 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
       ? `${campaign.discountValue}% OFF`
       : `FLAT ₹${campaign.discountValue / 100} OFF`;
 
-  const bannerTheme = campaign.themeColor || "#8C7A58";
+  const bannerTheme = campaign.themeColor || "#F5B817";
+  const badgeTextClass =
+    bannerTheme.toUpperCase() === "#F5B817" ? "text-[#10264B]" : "text-white";
 
   return (
     <section className="w-[calc(100%-32px)] lg:w-[80%] mx-auto py-8 sm:py-14">
@@ -139,7 +141,7 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
           duration: prefersReducedMotion ? 0.01 : 0.6,
           ease: "easeOut",
         }}
-        className="relative overflow-hidden rounded-3xl bg-neutral-950 text-white shadow-xl border border-[#EAE3D4]/20 min-h-[380px] sm:min-h-[500px] flex flex-col justify-end p-6 sm:p-12"
+        className="relative overflow-hidden rounded-3xl bg-[#10264B] text-white shadow-xl border border-white/15 min-h-[380px] sm:min-h-[500px] flex flex-col justify-end p-6 sm:p-12"
       >
         {/* Background Banner Image */}
         <Image
@@ -160,7 +162,7 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
           {campaign.badgeLabel && (
             <div>
               <span
-                className="inline-block text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] px-3 py-1 rounded-md shadow-md text-white border border-white/20"
+                className={`inline-block text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.2em] px-3.5 py-1 rounded-full shadow-md border border-white/20 ${badgeTextClass}`}
                 style={{ backgroundColor: bannerTheme }}
               >
                 {campaign.badgeLabel}
@@ -195,7 +197,7 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
                 <span className="text-lg sm:text-2xl font-mono font-bold text-white">
                   {String(timeRemaining.days).padStart(2, "0")}
                 </span>
-                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#D5CBB5]">
+                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#F5B817]">
                   Days
                 </span>
               </div>
@@ -207,7 +209,7 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
                 <span className="text-lg sm:text-2xl font-mono font-bold text-white">
                   {String(timeRemaining.hours).padStart(2, "0")}
                 </span>
-                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#D5CBB5]">
+                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#F5B817]">
                   Hours
                 </span>
               </div>
@@ -219,7 +221,7 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
                 <span className="text-lg sm:text-2xl font-mono font-bold text-white">
                   {String(timeRemaining.minutes).padStart(2, "0")}
                 </span>
-                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#D5CBB5]">
+                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#F5B817]">
                   Mins
                 </span>
               </div>
@@ -231,7 +233,7 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
                 <span className="text-lg sm:text-2xl font-mono font-bold text-white">
                   {String(timeRemaining.seconds).padStart(2, "0")}
                 </span>
-                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#D5CBB5]">
+                <span className="text-[8.5px] uppercase font-bold tracking-widest text-[#F5B817]">
                   Secs
                 </span>
               </div>
@@ -242,7 +244,7 @@ export function SaleBanner({ initialCampaign, initialServerNow }: SaleBannerProp
           <div className="pt-2">
             <Link
               href={`/sale/${campaign.slug}`}
-              className="inline-flex items-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-full bg-white text-[#121212] text-xs sm:text-sm font-bold uppercase tracking-widest shadow-xl hover:bg-neutral-100 hover:scale-[1.03] active:scale-[0.98] transition-all"
+              className="inline-flex items-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-full bg-[#F5B817] hover:bg-[#E5A707] text-[#10264B] text-xs sm:text-sm font-extrabold uppercase tracking-widest shadow-xl hover:scale-[1.03] active:scale-[0.98] transition-all"
             >
               <span>Shop the Sale</span>
               <span aria-hidden="true">→</span>

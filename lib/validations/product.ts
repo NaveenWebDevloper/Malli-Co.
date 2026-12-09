@@ -38,6 +38,7 @@ export const ProductFormSchema = z.object({
   gender: z.enum(["MEN", "KIDS"]),
   type: z.enum(["SIMPLE", "VARIABLE"]),
   basePrice: z.number().min(0, "Base price cannot be negative"), // in Rupees on input
+  compareAtPrice: z.number().min(0).optional().nullable(), // Optional product-level MRP in Rupees
   status: z.enum(["DRAFT", "ACTIVE"]).default("DRAFT"),
   images: z.array(z.string()).default([]),
   productAttributes: z.array(ProductAttributeSchema).default([]),

@@ -13,23 +13,23 @@ export default async function OrderSuccessPage({
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-      <h1 className="text-2xl font-sans font-bold text-[#121212]">
+    <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4 font-sans text-[#10264B]">
+      <h1 className="text-2xl font-sans font-extrabold text-[#10264B]">
         Order Confirmation
       </h1>
       <p className="text-xs text-neutral-600">
-        Please visit your account orders to review your garment status.
+        Please visit your account orders to review your order status.
       </p>
       <div className="pt-4 flex justify-center gap-3">
         <Link
           href="/men"
-          className="px-8 py-3 rounded-full bg-[#121212] text-white text-xs font-semibold uppercase tracking-widest"
+          className="px-8 py-3 rounded-full bg-[#10264B] hover:bg-[#0B1B36] text-white text-xs font-bold uppercase tracking-widest transition-colors"
         >
           Continue Shopping
         </Link>
         <Link
           href="/account"
-          className="px-8 py-3 rounded-full border border-[#DDD4C1] bg-white text-neutral-800 text-xs font-semibold uppercase tracking-widest"
+          className="px-8 py-3 rounded-full border border-neutral-300 bg-white text-[#10264B] text-xs font-bold uppercase tracking-widest hover:border-[#10264B] transition-colors"
         >
           My Account
         </Link>

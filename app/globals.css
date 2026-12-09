@@ -14,10 +14,10 @@
   --accent: #F5B817;
   --color-gold: #F5B817;
 
-  /* Top announcement & header spacing geometry (Full-Width Header) */
+  /* Top announcement & two-row header spacing geometry */
   --announcement-height: 36px;
   --header-top: var(--announcement-height);
-  --header-height: 72px;
+  --header-height: 110px;
   --header-gap: 0px;
   --header-offset: calc(var(--header-top) + var(--header-height));
   --trust-banner-height: 56px;
@@ -27,7 +27,7 @@
   :root {
     --announcement-height: 36px;
     --header-top: var(--announcement-height);
-    --header-height: 76px;
+    --header-height: 112px;
     --header-gap: 0px;
     --header-offset: calc(var(--header-top) + var(--header-height));
     --trust-banner-height: 58px;
@@ -38,7 +38,7 @@
   :root {
     --announcement-height: 36px;
     --header-top: var(--announcement-height);
-    --header-height: 84px;
+    --header-height: 114px;
     --header-gap: 0px;
     --header-offset: calc(var(--header-top) + var(--header-height));
     --trust-banner-height: 60px;
@@ -49,7 +49,7 @@
   :root {
     --announcement-height: 36px;
     --header-top: var(--announcement-height);
-    --header-height: 88px;
+    --header-height: 118px;
     --header-gap: 0px;
     --header-offset: calc(var(--header-top) + var(--header-height));
     --trust-banner-height: 60px;
@@ -113,4 +113,13 @@ h1, h2, h3, h4, h5, h6, p, span, a, button, input, select, textarea, label {
 
 .animate-shimmer {
   animation: shimmer 1.8s infinite linear;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

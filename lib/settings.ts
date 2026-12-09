@@ -7,7 +7,13 @@ export interface StorePaymentSettings {
   storeUpiName: string;
   storeUpiQrImage: string;
   storeUpiInstructions: string;
+  razorpayEnabled: boolean;
   razorpayAvailable: boolean;
+  razorpayActive: boolean;
+  razorpayKeyId: string;
+  razorpayKeyIdMasked: string;
+  razorpayMode: "TEST" | "LIVE" | "UNCONFIGURED";
+  razorpayWebhookConfigured: boolean;
 }
 
 export const DEFAULT_PAYMENT_SETTINGS: StorePaymentSettings = {
@@ -17,8 +23,20 @@ export const DEFAULT_PAYMENT_SETTINGS: StorePaymentSettings = {
   storeUpiQrImage: "",
   storeUpiInstructions:
     "1. Scan the QR code or copy the UPI ID into your GPay, PhonePe, Paytm, or BHIM app.\n2. Pay the exact order total.\n3. Enter the 12-digit UTR number or Transaction ID below to verify your order.",
+  razorpayEnabled: true,
   razorpayAvailable: false,
+  razorpayActive: false,
+  razorpayKeyId: "",
+  razorpayKeyIdMasked: "",
+  razorpayMode: "UNCONFIGURED",
+  razorpayWebhookConfigured: false,
 };
+
+function maskRazorpayKeyId(keyId: string): string {
+  if (!keyId) return "";
+  if (keyId.length <= 12) return `${keyId.slice(0, 4)}••••`;
+  return `${keyId.slice(0, 9)}••••${keyId.slice(-4)}`;
+}
 
 /**
  * Reads payment settings from MongoDB `Setting` collection,
@@ -29,6 +47,7 @@ export async function getStorePaymentSettings(): Promise<StorePaymentSettings> {
 
   const keys = [
     "MANUAL_UPI_ENABLED",
+    "RAZORPAY_ENABLED",
     "STORE_UPI_ID",
     "STORE_UPI_NAME",
     "STORE_UPI_QR_IMAGE",
@@ -41,13 +60,30 @@ export async function getStorePaymentSettings(): Promise<StorePaymentSettings> {
     map.set(doc.key, doc.value);
   }
 
-  const razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim();
-  const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+  const razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim() || "";
+  const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || "";
+  const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || "";
+
   const razorpayAvailable = Boolean(
     razorpayKeyId &&
       razorpayKeySecret &&
       !razorpayKeyId.includes("your_key_id") &&
       !razorpayKeySecret.includes("your_razorpay_key_secret"),
+  );
+
+  const razorpayEnabled = map.has("RAZORPAY_ENABLED")
+    ? map.get("RAZORPAY_ENABLED") !== "false"
+    : DEFAULT_PAYMENT_SETTINGS.razorpayEnabled;
+
+  const razorpayActive = razorpayAvailable && razorpayEnabled;
+  const razorpayMode: StorePaymentSettings["razorpayMode"] = !razorpayAvailable
+    ? "UNCONFIGURED"
+    : razorpayKeyId.startsWith("rzp_live_")
+    ? "LIVE"
+    : "TEST";
+  const razorpayWebhookConfigured = Boolean(
+    razorpayWebhookSecret &&
+      !razorpayWebhookSecret.includes("your_razorpay_webhook_secret"),
   );
 
   return {
@@ -60,7 +96,13 @@ export async function getStorePaymentSettings(): Promise<StorePaymentSettings> {
     storeUpiInstructions:
       map.get("STORE_UPI_INSTRUCTIONS")?.trim() ||
       DEFAULT_PAYMENT_SETTINGS.storeUpiInstructions,
+    razorpayEnabled,
     razorpayAvailable,
+    razorpayActive,
+    razorpayKeyId: razorpayActive ? razorpayKeyId : "",
+    razorpayKeyIdMasked: razorpayAvailable ? maskRazorpayKeyId(razorpayKeyId) : "",
+    razorpayMode,
+    razorpayWebhookConfigured,
   };
 }
 
@@ -68,7 +110,17 @@ export async function getStorePaymentSettings(): Promise<StorePaymentSettings> {
  * Updates payment settings in the `Setting` collection with upsert.
  */
 export async function updateStorePaymentSettings(
-  updates: Partial<Omit<StorePaymentSettings, "razorpayAvailable">>,
+  updates: Partial<
+    Pick<
+      StorePaymentSettings,
+      | "manualUpiEnabled"
+      | "razorpayEnabled"
+      | "storeUpiId"
+      | "storeUpiName"
+      | "storeUpiQrImage"
+      | "storeUpiInstructions"
+    >
+  >,
 ): Promise<void> {
   await connectDB();
 
@@ -88,6 +140,21 @@ export async function updateStorePaymentSettings(
           $set: {
             value: updates.manualUpiEnabled ? "true" : "false",
             description: "Toggle whether manual UPI payment method is active at checkout",
+          },
+        },
+        upsert: true,
+      },
+    });
+  }
+
+  if (updates.razorpayEnabled !== undefined) {
+    operations.push({
+      updateOne: {
+        filter: { key: "RAZORPAY_ENABLED" },
+        update: {
+          $set: {
+            value: updates.razorpayEnabled ? "true" : "false",
+            description: "Toggle whether Razorpay payment gateway is active at checkout",
           },
         },
         upsert: true,

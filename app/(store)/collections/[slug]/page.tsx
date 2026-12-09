@@ -66,21 +66,21 @@ export default async function CollectionDetailPage({ params }: CollectionPagePro
     }
 
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4 py-20 bg-[#FDFBF7]">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4 py-20 bg-[#F8FAFC] font-sans">
         <div className="max-w-md space-y-4">
-          <span className="text-4xl block">🧺</span>
-          <h1 className="text-2xl font-sans font-bold text-neutral-900">
+          <span className="text-4xl block">🛍️</span>
+          <h1 className="text-2xl font-extrabold text-[#10264B]">
             Collection Not Found
           </h1>
           <p className="text-xs text-neutral-500 leading-relaxed">
-            The collection <span className="font-mono text-neutral-700">/{cleanSlug}</span> is either inactive or does not exist. Explore our other featured collections below:
+            The collection <span className="font-mono text-[#10264B]">/{cleanSlug}</span> is either inactive or does not exist. Explore our other featured collections below:
           </p>
           <div className="pt-4 flex flex-col gap-2">
             {activeCollections.slice(0, 3).map((col) => (
               <a
                 key={String(col._id)}
                 href={`/collections/${col.slug}`}
-                className="px-4 py-3 rounded-xl bg-white border border-[#EDE6D8] hover:border-[#8C7A58] text-xs font-semibold text-neutral-800 transition shadow-2xs"
+                className="px-4 py-3 rounded-xl bg-white border border-neutral-200 hover:border-[#10264B] text-xs font-bold text-[#10264B] transition shadow-2xs"
               >
                 {col.title} →
               </a>

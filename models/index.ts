@@ -10,6 +10,7 @@ export * from "./Order.ts";
 export * from "./InventoryMovement.ts";
 export * from "./WebhookEvent.ts";
 export * from "./Cart.ts";
+export * from "./Wishlist.ts";
 export * from "./HeroBanner.ts";
 export * from "./Campaign.ts";
 export * from "./Setting.ts";

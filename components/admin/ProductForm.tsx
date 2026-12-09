@@ -45,6 +45,7 @@ interface ProductFormProps {
     gender: "MEN" | "KIDS";
     type: "SIMPLE" | "VARIABLE";
     basePrice: number; // in Rupees
+    compareAtPrice?: number | null; // Optional MRP in Rupees
     status: "DRAFT" | "ACTIVE";
     images: string[];
     productAttributes?: Array<{ name: string; values: string[] }>;
@@ -217,6 +218,10 @@ export default function ProductForm({
   const [basePrice, setBasePrice] = useState<number>(
     initialData?.basePrice ?? 1499,
   );
+  const [compareAtPrice, setCompareAtPrice] = useState<number | null>(
+    initialData?.compareAtPrice ?? initialData?.variants?.[0]?.compareAtPrice ?? null,
+  );
+  const [bulkDiscountPct, setBulkDiscountPct] = useState<string>("15");
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">(
     initialData?.status || "DRAFT",
   );
@@ -247,8 +252,53 @@ export default function ProductForm({
     initialData?.variants || [],
   );
 
-  // Color-specific image gallery mapping
-  const [colorImages, setColorImages] = useState<Record<string, string[]>>({});
+  // Color-specific image gallery mapping (hydrated from existing variant images on edit)
+  const [colorImages, setColorImages] = useState<Record<string, string[]>>(() => {
+    const initialMap: Record<string, string[]> = {};
+    const vs = initialData?.variants || [];
+    const prodImgs = initialData?.images || [];
+    if (vs.length === 0) return initialMap;
+
+    const firstImgsByColor = new Map<string, string[]>();
+    for (const v of vs) {
+      const c = (v.options?.Color || v.options?.color || "").trim();
+      if (!c || firstImgsByColor.has(c)) continue;
+      if (v.images && v.images.length > 0) {
+        firstImgsByColor.set(c, v.images);
+      }
+    }
+
+    const signatures = new Set(
+      Array.from(firstImgsByColor.values()).map((arr) => arr.join("|")),
+    );
+    const hasDistinctMappings =
+      signatures.size > 1 ||
+      (firstImgsByColor.size === 1 &&
+        Array.from(firstImgsByColor.values())[0].join("|") !== prodImgs.join("|"));
+
+    if (hasDistinctMappings) {
+      for (const [c, imgs] of firstImgsByColor.entries()) {
+        initialMap[c] = imgs;
+      }
+    }
+    return initialMap;
+  });
+
+  // Keep variant rows synced live whenever color-to-photo assignments change
+  const handleColorImagesChange = (nextMap: Record<string, string[]>) => {
+    setColorImages(nextMap);
+    setVariants((prev) =>
+      prev.map((row) => {
+        const c = (row.options?.Color || row.options?.color || "").trim();
+        if (!c) return row;
+        const mapped = nextMap[c];
+        if (mapped && mapped.length > 0) {
+          return { ...row, images: mapped };
+        }
+        return row;
+      }),
+    );
+  };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -292,9 +342,10 @@ export default function ProductForm({
       productSlug: slug,
       attributes,
       defaultPricePaise: Math.round(basePrice * 100),
-      defaultCompareAtPricePaise: simpleComparePrice
-        ? Math.round(simpleComparePrice * 100)
-        : undefined,
+      defaultCompareAtPricePaise:
+        compareAtPrice || simpleComparePrice
+          ? Math.round((compareAtPrice || simpleComparePrice || 0) * 100)
+          : undefined,
       defaultStock: 20,
       colorImages,
     });
@@ -329,6 +380,32 @@ export default function ProductForm({
     setVariants((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const handleApplyBulkDiscountToVariants = () => {
+    const pct = parseFloat(bulkDiscountPct);
+    if (isNaN(pct) || pct <= 0 || pct >= 95) {
+      setErrorMessage("Enter a valid discount percentage between 1 and 94.");
+      return;
+    }
+
+    setVariants((prev) =>
+      prev.map((v) => {
+        const currentMrp =
+          v.compareAtPrice && v.compareAtPrice > v.price
+            ? v.compareAtPrice
+            : compareAtPrice && compareAtPrice > 0
+            ? compareAtPrice
+            : v.price;
+        const discounted = Math.max(1, Math.round(currentMrp * (1 - pct / 100)));
+        return {
+          ...v,
+          compareAtPrice: currentMrp,
+          price: discounted,
+        };
+      }),
+    );
+    setErrorMessage(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -349,9 +426,10 @@ export default function ProductForm({
           _id: initialSimple?._id,
           sku: simpleSku.trim().toUpperCase(),
           price: Number(basePrice),
-          compareAtPrice: simpleComparePrice
-            ? Number(simpleComparePrice)
-            : null,
+          compareAtPrice:
+            simpleComparePrice || compareAtPrice
+              ? Number(simpleComparePrice || compareAtPrice)
+              : null,
           stock: Number(simpleStock),
           images,
           options: {},
@@ -367,13 +445,24 @@ export default function ProductForm({
         setIsSubmitting(false);
         return;
       }
-      finalVariants = variants.map((v) => ({
-        ...v,
-        price: Number(v.price),
-        compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
-        stock: Number(v.stock),
-        images: v.images && v.images.length > 0 ? v.images : images,
-      }));
+      finalVariants = variants.map((v) => {
+        const c = (v.options?.Color || v.options?.color || "").trim();
+        const mappedColorImgs = c ? colorImages[c] : undefined;
+        const resolvedImages =
+          mappedColorImgs && mappedColorImgs.length > 0
+            ? mappedColorImgs
+            : v.images && v.images.length > 0
+            ? v.images
+            : images;
+
+        return {
+          ...v,
+          price: Number(v.price),
+          compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
+          stock: Number(v.stock),
+          images: resolvedImages,
+        };
+      });
     }
 
     const payload = {
@@ -385,6 +474,7 @@ export default function ProductForm({
       gender,
       type: productType,
       basePrice: Number(basePrice),
+      compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
       status,
       images,
       productAttributes: productType === "VARIABLE" ? attributes : [],
@@ -513,7 +603,7 @@ export default function ProductForm({
 
               <div>
                 <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">
-                  Base Price (₹ INR) *
+                  Selling Price (₹ INR) *
                 </label>
                 <input
                   type="number"
@@ -524,7 +614,35 @@ export default function ProductForm({
                   onChange={(e) =>
                     setBasePrice(parseFloat(e.target.value) || 0)
                   }
-                  placeholder="2499.00"
+                  placeholder="1499.00"
+                  className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 shadow-sm focus:border-black focus:ring-1 focus:ring-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                    Actual / MRP Compare-At Price (₹)
+                  </label>
+                  {compareAtPrice && compareAtPrice > basePrice && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                      {Math.round(((compareAtPrice - basePrice) / compareAtPrice) * 100)}% OFF
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={compareAtPrice ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value ? parseFloat(e.target.value) : null;
+                    setCompareAtPrice(val);
+                    if (productType === "SIMPLE") {
+                      setSimpleComparePrice(val);
+                    }
+                  }}
+                  placeholder="Optional struck-through MRP (e.g. 1999)"
                   className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 shadow-sm focus:border-black focus:ring-1 focus:ring-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
                 />
               </div>
@@ -754,18 +872,38 @@ export default function ProductForm({
                 {/* Generated Variants Editable Table */}
                 {variants.length > 0 && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
                         Generated Variants ({variants.length})
                       </span>
-                      <span className="text-[11px] text-neutral-500">
-                        Rule 5: Removing variants with order history archives
-                        them safely.
-                      </span>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11px] dark:border-neutral-700 dark:bg-neutral-800">
+                          <span className="font-semibold text-neutral-600 dark:text-neutral-300">
+                            Bulk Discount:
+                          </span>
+                          <input
+                            type="number"
+                            min="1"
+                            max="94"
+                            value={bulkDiscountPct}
+                            onChange={(e) => setBulkDiscountPct(e.target.value)}
+                            className="w-12 rounded border border-neutral-300 bg-white px-1.5 py-0.5 text-center text-xs font-bold dark:border-neutral-600 dark:bg-neutral-900"
+                          />
+                          <span>%</span>
+                          <button
+                            type="button"
+                            onClick={handleApplyBulkDiscountToVariants}
+                            className="ml-1 rounded bg-neutral-900 px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 cursor-pointer"
+                          >
+                            Apply to All
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
-                      <table className="w-full text-left text-xs min-w-[640px]">
+                      <table className="w-full text-left text-xs min-w-[740px]">
                         <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-300">
                           <tr>
                             <th className="py-2.5 px-3 font-semibold">
@@ -773,7 +911,10 @@ export default function ProductForm({
                             </th>
                             <th className="py-2.5 px-3 font-semibold">SKU *</th>
                             <th className="py-2.5 px-3 font-semibold">
-                              Price (₹) *
+                              Selling Price (₹) *
+                            </th>
+                            <th className="py-2.5 px-3 font-semibold">
+                              Actual MRP (₹)
                             </th>
                             <th className="py-2.5 px-3 font-semibold">
                               Stock *
@@ -840,6 +981,30 @@ export default function ProductForm({
                                   />
                                 </td>
                                 <td className="py-2.5 px-3">
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={v.compareAtPrice ?? ""}
+                                      placeholder="MRP"
+                                      onChange={(e) =>
+                                        handleUpdateVariantRow(vIdx, {
+                                          compareAtPrice: e.target.value
+                                            ? parseFloat(e.target.value)
+                                            : null,
+                                        })
+                                      }
+                                      className="w-24 rounded border border-neutral-300 px-2 py-1 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                                    />
+                                    {v.compareAtPrice && v.compareAtPrice > v.price && (
+                                      <span className="text-[10px] font-bold text-rose-600">
+                                        -{Math.round(((v.compareAtPrice - v.price) / v.compareAtPrice) * 100)}%
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-3">
                                   <input
                                     type="number"
                                     min="0"
@@ -882,7 +1047,7 @@ export default function ProductForm({
               onChange={setImages}
               availableColors={availableColors}
               colorImages={colorImages}
-              onColorImagesChange={setColorImages}
+              onColorImagesChange={handleColorImagesChange}
             />
           </div>
         </div>

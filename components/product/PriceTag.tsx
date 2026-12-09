@@ -17,6 +17,7 @@ export interface PriceTagProps {
   badgeLabel?: string;
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   showTaxLabel?: boolean;
+  spread?: boolean;
   className?: string;
 }
 
@@ -29,10 +30,10 @@ const SIZE_STYLES = {
     gap: "gap-1.5",
   },
   sm: {
-    final: "text-xs sm:text-sm font-bold",
-    compare: "text-[11px] sm:text-xs",
-    badge: "text-[10px] px-1.5 py-0.5",
-    tax: "text-[10px]",
+    final: "text-sm sm:text-base font-extrabold",
+    compare: "text-xs sm:text-[13px]",
+    badge: "text-[11px] sm:text-xs px-2 py-0.5",
+    tax: "text-[11px]",
     gap: "gap-2",
   },
   md: {
@@ -66,6 +67,7 @@ export function PriceTag({
   discountPercent: directDiscountPercent,
   size = "sm",
   showTaxLabel = false,
+  spread = false,
   className = "",
 }: PriceTagProps) {
   // Extract canonical values strictly in integer paise
@@ -97,30 +99,38 @@ export function PriceTag({
   const styles = SIZE_STYLES[size] || SIZE_STYLES.sm;
 
   return (
-    <div className={`inline-flex flex-wrap items-baseline ${styles.gap} ${className}`}>
+    <div
+      className={`${
+        spread
+          ? "w-full flex flex-wrap items-center justify-between gap-1.5"
+          : `inline-flex flex-wrap items-baseline ${styles.gap}`
+      } ${className}`}
+    >
       {/* 1. Final Payable Price */}
-      <span className={`${styles.final} text-[#121212] tracking-tight`}>
+      <span className={`${styles.final} text-[#10264B] tracking-tight font-sans`}>
         {formatCurrency(finalPrice)}
       </span>
 
-      {/* 2. Struck-Through Reference Price (Only when discount applies) */}
+      {/* 2 & 3. Struck-Through Reference Price + Discount Badge */}
       {isDiscounted && (
-        <span
-          className={`${styles.compare} text-neutral-400 line-through font-normal tracking-tight`}
-          aria-label={`Original price: ${formatCurrency(compareAtPrice)}`}
+        <div
+          className={`inline-flex items-baseline gap-1.5 ${
+            spread ? "ml-auto justify-end" : ""
+          }`}
         >
-          {formatCurrency(compareAtPrice)}
-        </span>
-      )}
-
-      {/* 3. Discount Percentage Label in Accent Bronze */}
-      {isDiscounted && (
-        <span
-          className={`${styles.badge} font-bold uppercase tracking-wider text-[#8C7A58] bg-[#8C7A58]/10 rounded-md`}
-          aria-label={`${discountPercent} percent discount`}
-        >
-          {discountPercent}% OFF
-        </span>
+          <span
+            className={`${styles.compare} text-neutral-400 line-through font-normal tracking-tight font-sans`}
+            aria-label={`Original price: ${formatCurrency(compareAtPrice)}`}
+          >
+            {formatCurrency(compareAtPrice)}
+          </span>
+          <span
+            className={`${styles.badge} font-bold uppercase tracking-wide text-[#E11D48] bg-[#FFE4E6] rounded-full font-sans shrink-0`}
+            aria-label={`${discountPercent} percent discount`}
+          >
+            {discountPercent}% OFF
+          </span>
+        </div>
       )}
 
       {/* 4. Optional Tax Inclusive Label */}

@@ -27,34 +27,34 @@ export function CartDrawer() {
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-[#FBF9F5] shadow-2xl flex flex-col border-l border-[#EAE3D4]">
+        <div className="w-screen max-w-md bg-[#F8FAFC] shadow-2xl flex flex-col border-l border-neutral-200 font-sans">
           {/* Header */}
-          <div className="px-6 py-5 border-b border-[#EAE3D4] flex items-center justify-between">
+          <div className="px-6 py-5 border-b border-neutral-200 bg-white flex items-center justify-between">
             <div>
-              <h2 className="text-base font-sans font-black uppercase tracking-wider text-[#121212]">
-                Your Shopping Bag
+              <h2 className="text-base font-sans font-extrabold uppercase tracking-wider text-[#10264B]">
+                Your Shopping Cart
               </h2>
-              <span className="text-[11px] text-neutral-500">
+              <span className="text-[11px] text-neutral-500 font-medium">
                 {items.length} {items.length === 1 ? "design" : "designs"}
               </span>
             </div>
             <button
               onClick={closeCart}
-              className="p-1.5 text-neutral-400 hover:text-black text-xl"
+              className="p-1.5 text-neutral-400 hover:text-[#10264B] text-xl cursor-pointer"
             >
               ✕
             </button>
           </div>
 
           {/* Shipping Progress Banner */}
-          <div className="bg-[#F4EFE6] px-6 py-2.5 border-b border-[#EAE3D4] text-xs text-neutral-700">
+          <div className="bg-[#10264B]/5 px-6 py-2.5 border-b border-neutral-200 text-xs text-[#10264B]">
             {neededForFreeShipping > 0 ? (
               <p>
-                Add <strong className="text-black">{formatCurrency(neededForFreeShipping)}</strong> more for <strong className="text-emerald-800">Complimentary Pan-India Shipping</strong>
+                Add <strong className="font-bold">{formatCurrency(neededForFreeShipping)}</strong> more for <strong className="text-emerald-700">Free Shipping</strong>
               </p>
             ) : (
-              <p className="text-emerald-800 font-semibold flex items-center gap-1.5">
-                <span>✓</span> You qualify for Complimentary Pan-India Shipping!
+              <p className="text-emerald-700 font-semibold flex items-center gap-1.5">
+                <span>✓</span> You qualify for Free Shipping!
               </p>
             )}
           </div>
@@ -82,16 +82,16 @@ export function CartDrawer() {
             {!isLoading && items.length === 0 && (
               <div className="text-center py-24 space-y-4">
                 <span className="text-3xl">🛍️</span>
-                <p className="font-sans text-base font-bold text-[#121212]">
-                  Your shopping bag is empty
+                <p className="font-sans text-base font-bold text-[#10264B]">
+                  Your shopping cart is empty
                 </p>
                 <p className="text-xs text-neutral-500 max-w-xs mx-auto">
-                  Explore our luxury French linen shirts and organic cotton festive wear.
+                  Explore our latest men&apos;s apparel and joyful kids&apos; wear.
                 </p>
                 <button
                   type="button"
                   onClick={closeCart}
-                  className="inline-block px-6 py-2.5 rounded-full bg-[#121212] text-white hover:bg-neutral-800 text-xs font-semibold uppercase tracking-widest transition-all shadow-md active:scale-[0.98]"
+                  className="inline-block px-6 py-2.5 rounded-full bg-[#10264B] text-white hover:bg-[#0B1B36] text-xs font-bold uppercase tracking-widest transition-all shadow-md active:scale-[0.98]"
                 >
                   Start Exploring
                 </button>
@@ -102,9 +102,9 @@ export function CartDrawer() {
               items.map((item) => (
                 <div
                   key={item.variantId}
-                  className="flex gap-4 p-3.5 rounded-2xl bg-white border border-[#EAE3D4] text-xs"
+                  className="flex gap-4 p-3.5 rounded-2xl bg-white border border-neutral-200 text-xs shadow-2xs"
                 >
-                  <div className="relative h-20 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-[#F0EBE1] border border-[#EAE3D4]">
+                  <div className="relative h-20 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-[#F4F5F7] border border-neutral-200">
                     {item.image ? (
                       <Image
                         src={item.image}
@@ -151,7 +151,7 @@ export function CartDrawer() {
 
                       {item.badgeLabel && (
                         <div className="mt-1">
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase bg-[#8C7A58]/10 text-[#8C7A58]">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider uppercase bg-[#F5B817]/20 text-[#10264B]">
                             {item.badgeLabel}
                           </span>
                         </div>
@@ -160,11 +160,11 @@ export function CartDrawer() {
 
                     <div className="flex items-center justify-between pt-2">
                       {/* Quantity Stepper */}
-                      <div className="flex items-center rounded-lg border border-[#DDD4C1] bg-[#FBF9F5] px-2 py-0.5 text-xs font-semibold">
+                      <div className="flex items-center rounded-lg border border-neutral-200 bg-[#F8FAFC] px-2 py-0.5 text-xs font-semibold text-[#10264B]">
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
-                          className="px-1 text-neutral-400 hover:text-black"
+                          className="px-1 text-neutral-400 hover:text-[#10264B]"
                         >
                           −
                         </button>
@@ -172,7 +172,7 @@ export function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
-                          className="px-1 text-neutral-400 hover:text-black"
+                          className="px-1 text-neutral-400 hover:text-[#10264B]"
                         >
                           +
                         </button>
@@ -198,33 +198,33 @@ export function CartDrawer() {
 
           {/* Footer Checkout Summary */}
           {items.length > 0 && totals && (
-            <div className="border-t border-[#EAE3D4] bg-white p-6 space-y-4 text-xs">
+            <div className="border-t border-neutral-200 bg-white p-6 space-y-4 text-xs">
               <div className="space-y-1.5 text-neutral-600">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-semibold text-neutral-900">
+                  <span className="font-semibold text-[#10264B]">
                     {formatCurrency(totals.subtotalPaise)}
                   </span>
                 </div>
                 {totals.discountPaise > 0 && (
-                  <div className="flex justify-between text-emerald-800 font-semibold">
+                  <div className="flex justify-between text-emerald-700 font-semibold">
                     <span>Promotional Savings</span>
                     <span>-{formatCurrency(totals.discountPaise)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span className="font-semibold text-neutral-900">
+                  <span className="font-semibold text-[#10264B]">
                     {totals.shippingPaise === 0 ? "Complimentary" : formatCurrency(totals.shippingPaise)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>GST (5% Included)</span>
-                  <span className="font-semibold text-neutral-900">
+                  <span className="font-semibold text-[#10264B]">
                     {formatCurrency(totals.taxPaise)}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm font-bold text-neutral-900 pt-2 border-t border-[#EAE3D4]">
+                <div className="flex justify-between text-sm font-extrabold text-[#10264B] pt-2 border-t border-neutral-200">
                   <span>Total Payable</span>
                   <span>{formatCurrency(totals.totalPaise)}</span>
                 </div>
@@ -234,14 +234,14 @@ export function CartDrawer() {
                 <Link
                   href="/checkout"
                   onClick={closeCart}
-                  className="w-full py-3.5 rounded-xl bg-[#121212] hover:bg-neutral-800 text-white font-sans font-bold uppercase tracking-[0.2em] text-xs shadow-lg transition-all text-center flex items-center justify-center active:scale-[0.99]"
+                  className="w-full py-3.5 rounded-xl bg-[#F5B817] hover:bg-[#E5A707] text-[#10264B] font-sans font-extrabold uppercase tracking-[0.16em] text-xs shadow-md transition-all text-center flex items-center justify-center active:scale-[0.99]"
                 >
                   Proceed to Checkout
                 </Link>
                 <button
                   type="button"
                   onClick={closeCart}
-                  className="w-full py-2.5 text-center text-neutral-600 hover:text-black text-xs font-semibold uppercase tracking-wider transition-colors"
+                  className="w-full py-2.5 text-center text-[#10264B]/70 hover:text-[#10264B] text-xs font-semibold uppercase tracking-wider transition-colors"
                 >
                   Continue Shopping
                 </button>

@@ -41,8 +41,8 @@ export function StorePreloader({
         "ARTISANAL LINENS",
         "AUTUMN / WINTER 2026",
       ]}
-      bgColor="#0D0D0D"
-      accentColor="#8C7A58"
+      bgColor="#10264B"
+      accentColor="#F5B817"
       onComplete={handleComplete}
     />
   );

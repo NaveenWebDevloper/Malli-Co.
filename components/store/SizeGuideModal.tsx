@@ -80,14 +80,14 @@ export function SizeGuideModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative flex flex-col w-full max-w-4xl max-h-[92vh] bg-[#FCFBF8] rounded-2xl shadow-2xl border border-[#EAE3D4] overflow-hidden text-[#121212]">
+      <div className="relative flex flex-col w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden text-[#10264B] font-sans">
         {/* Top Header */}
-        <div className="flex items-start justify-between px-5 sm:px-8 py-5 border-b border-[#EAE3D4] bg-white">
+        <div className="flex items-start justify-between px-5 sm:px-8 py-5 border-b border-neutral-200 bg-white">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F3EFE6] text-[#8C7A58] text-[10px] font-bold uppercase tracking-[0.2em]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F5B817]/20 text-[#10264B] text-[10px] font-bold uppercase tracking-[0.2em]">
                 <svg
-                  className="w-3 h-3 text-[#8C7A58]"
+                  className="w-3 h-3 text-[#10264B]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -109,7 +109,7 @@ export function SizeGuideModal({
             </div>
             <h2
               id="size-guide-title"
-              className="text-2xl sm:text-3xl font-sans font-black tracking-tight text-[#121212]"
+              className="text-2xl sm:text-3xl font-sans font-extrabold tracking-tight text-[#10264B]"
             >
               Size &amp; Measurement Guide
             </h2>
@@ -131,10 +131,10 @@ export function SizeGuideModal({
         </div>
 
         {/* Toolbar: Gender Tabs, Category Pills & Units Toggle */}
-        <div className="px-5 sm:px-8 py-3.5 bg-[#FAF7F2] border-b border-[#EAE3D4] space-y-3">
+        <div className="px-5 sm:px-8 py-3.5 bg-[#F8FAFC] border-b border-neutral-200 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Gender Switcher */}
-            <div className="inline-flex rounded-xl bg-white p-1 border border-[#EAE3D4] shadow-xs">
+            <div className="inline-flex rounded-xl bg-white p-1 border border-neutral-200 shadow-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -143,8 +143,8 @@ export function SizeGuideModal({
                 }}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-sans font-bold uppercase tracking-wider transition-all ${
                   activeGender === "MEN"
-                    ? "bg-[#121212] text-white shadow-xs"
-                    : "text-neutral-600 hover:text-black"
+                    ? "bg-[#10264B] text-white shadow-xs"
+                    : "text-neutral-600 hover:text-[#10264B]"
                 }`}
               >
                 Men
@@ -157,8 +157,8 @@ export function SizeGuideModal({
                 }}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-sans font-bold uppercase tracking-wider transition-all ${
                   activeGender === "KIDS"
-                    ? "bg-[#121212] text-white shadow-xs"
-                    : "text-neutral-600 hover:text-black"
+                    ? "bg-[#10264B] text-white shadow-xs"
+                    : "text-neutral-600 hover:text-[#10264B]"
                 }`}
               >
                 Kids
@@ -170,14 +170,14 @@ export function SizeGuideModal({
               <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                 Unit:
               </span>
-              <div className="inline-flex rounded-lg bg-white p-0.5 border border-[#EAE3D4]">
+              <div className="inline-flex rounded-lg bg-white p-0.5 border border-neutral-200">
                 <button
                   type="button"
                   onClick={() => setUnit("in")}
                   className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
                     unit === "in"
-                      ? "bg-[#8C7A58] text-white shadow-xs"
-                      : "text-neutral-500 hover:text-black"
+                      ? "bg-[#F5B817] text-[#10264B] shadow-xs"
+                      : "text-neutral-500 hover:text-[#10264B]"
                   }`}
                 >
                   Inches (in)
@@ -187,8 +187,8 @@ export function SizeGuideModal({
                   onClick={() => setUnit("cm")}
                   className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
                     unit === "cm"
-                      ? "bg-[#8C7A58] text-white shadow-xs"
-                      : "text-neutral-500 hover:text-black"
+                      ? "bg-[#F5B817] text-[#10264B] shadow-xs"
+                      : "text-neutral-500 hover:text-[#10264B]"
                   }`}
                 >
                   CM (cm)
@@ -208,8 +208,8 @@ export function SizeGuideModal({
                   onClick={() => setActiveCategoryId(cat.id)}
                   className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all ${
                     isCatActive
-                      ? "bg-[#2D2821] text-[#FAF6F0] shadow-xs"
-                      : "bg-white text-neutral-700 border border-[#EAE3D4] hover:border-black"
+                      ? "bg-[#10264B] text-white shadow-xs"
+                      : "bg-white text-[#10264B] border border-neutral-200 hover:border-[#10264B]"
                   }`}
                 >
                   {cat.title.replace("Men's ", "").replace("Kids' ", "")}
@@ -222,26 +222,26 @@ export function SizeGuideModal({
         {/* Scrollable Main Content */}
         <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-6">
           {/* Active Category Header */}
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-2 border-b border-[#EAE3D4]/60">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-2 border-b border-neutral-200">
             <div>
-              <h3 className="text-lg font-sans font-bold text-[#121212]">
+              <h3 className="text-lg font-sans font-bold text-[#10264B]">
                 {activeCategory.title}
               </h3>
               <p className="text-xs text-neutral-500">{activeCategory.subtitle}</p>
             </div>
             {selectedSize && (
-              <div className="inline-flex items-center gap-1.5 text-xs text-[#8C7A58] bg-[#F9F6EE] px-3 py-1 rounded-full border border-[#E9DFCB]">
+              <div className="inline-flex items-center gap-1.5 text-xs text-[#10264B] bg-[#F5B817]/15 px-3 py-1 rounded-full border border-[#F5B817]/40">
                 <span>Currently Selected Size:</span>
-                <strong className="font-bold text-[#121212]">{selectedSize}</strong>
+                <strong className="font-bold text-[#10264B]">{selectedSize}</strong>
               </div>
             )}
           </div>
 
           {/* Sizing Table */}
-          <div className="overflow-x-auto rounded-xl border border-[#EAE3D4] bg-white shadow-xs">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-xs">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#FAF7F2] border-b border-[#EAE3D4] text-[#121212]">
+                <tr className="bg-[#F8FAFC] border-b border-neutral-200 text-[#10264B]">
                   {activeCategory.columns.map((col) => (
                     <th
                       key={col.key}
@@ -257,7 +257,7 @@ export function SizeGuideModal({
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAE3D4]">
+              <tbody className="divide-y divide-neutral-200">
                 {activeCategory.rows.map((row) => {
                   // Determine if this row matches current selected size
                   const isMatch = Boolean(
@@ -273,21 +273,21 @@ export function SizeGuideModal({
                       key={row.size}
                       className={`transition-colors ${
                         isMatch
-                          ? "bg-[#F7F3E9] font-medium border-l-4 border-l-[#8C7A58]"
-                          : "hover:bg-[#FCFBF8]"
+                          ? "bg-[#FEF9EC] font-medium border-l-4 border-l-[#F5B817]"
+                          : "hover:bg-[#F8FAFC]"
                       }`}
                     >
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-bold ${
-                              isMatch ? "text-[#8C7A58]" : "text-[#121212]"
+                              isMatch ? "text-[#10264B]" : "text-[#10264B]"
                             }`}
                           >
                             {row.size}
                           </span>
                           {isMatch && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#8C7A58] text-white text-[9px] font-bold uppercase tracking-wider">
+                            <span className="px-2 py-0.5 rounded-full bg-[#F5B817] text-[#10264B] text-[9px] font-extrabold uppercase tracking-wider">
                               Your Size
                             </span>
                           )}
@@ -312,7 +312,7 @@ export function SizeGuideModal({
                       {onSelectSize && (
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           {isMatch ? (
-                            <span className="text-[11px] font-bold text-[#8C7A58]">
+                            <span className="text-[11px] font-bold text-[#10264B]">
                               Selected ✓
                             </span>
                           ) : (
@@ -322,7 +322,7 @@ export function SizeGuideModal({
                                 onSelectSize(row.size);
                                 onClose();
                               }}
-                              className="px-2.5 py-1 rounded text-[11px] font-bold bg-[#121212] text-white hover:bg-neutral-800 transition-colors"
+                              className="px-2.5 py-1 rounded text-[11px] font-bold bg-[#10264B] text-white hover:bg-[#0B1B36] transition-colors"
                             >
                               Select
                             </button>
@@ -338,8 +338,8 @@ export function SizeGuideModal({
 
           {/* Fit Tips & Atelier Advice */}
           {activeCategory.fitTips.length > 0 && (
-            <div className="rounded-xl bg-[#FAF7F2] p-4 border border-[#EAE3D4] space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-sans font-bold uppercase tracking-wider text-[#8C7A58]">
+            <div className="rounded-xl bg-[#F8FAFC] p-4 border border-neutral-200 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-sans font-bold uppercase tracking-wider text-[#10264B]">
                 <span>📏 Fit Tips &amp; Recommendations</span>
               </div>
               <ul className="text-xs text-neutral-600 space-y-1 list-disc list-inside">
@@ -352,40 +352,40 @@ export function SizeGuideModal({
 
           {/* Visual "How to Measure" Grid */}
           <div className="space-y-3 pt-2">
-            <h4 className="text-xs font-sans font-bold uppercase tracking-[0.16em] text-[#8C7A58]">
+            <h4 className="text-xs font-sans font-bold uppercase tracking-[0.16em] text-[#10264B]">
               How to Measure Accurately
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-white border border-[#EAE3D4] space-y-1">
-                <div className="font-bold text-[#121212] flex items-center gap-1.5">
-                  <span className="text-[#8C7A58]">01.</span> Chest / Bust
+              <div className="p-3 rounded-xl bg-white border border-neutral-200 space-y-1">
+                <div className="font-bold text-[#10264B] flex items-center gap-1.5">
+                  <span className="text-[#F5B817]">01.</span> Chest / Bust
                 </div>
                 <p className="text-neutral-500 text-[11px] leading-relaxed">
                   Pass the tape under armpits across the widest point of the chest. Keep tape horizontal and relaxed.
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-[#EAE3D4] space-y-1">
-                <div className="font-bold text-[#121212] flex items-center gap-1.5">
-                  <span className="text-[#8C7A58]">02.</span> Waistline
+              <div className="p-3 rounded-xl bg-white border border-neutral-200 space-y-1">
+                <div className="font-bold text-[#10264B] flex items-center gap-1.5">
+                  <span className="text-[#F5B817]">02.</span> Waistline
                 </div>
                 <p className="text-neutral-500 text-[11px] leading-relaxed">
                   Measure around your natural waist where trousers comfortably rest. Keep one finger between tape and body.
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-[#EAE3D4] space-y-1">
-                <div className="font-bold text-[#121212] flex items-center gap-1.5">
-                  <span className="text-[#8C7A58]">03.</span> Hips &amp; Inseam
+              <div className="p-3 rounded-xl bg-white border border-neutral-200 space-y-1">
+                <div className="font-bold text-[#10264B] flex items-center gap-1.5">
+                  <span className="text-[#F5B817]">03.</span> Hips &amp; Inseam
                 </div>
                 <p className="text-neutral-500 text-[11px] leading-relaxed">
                   Measure fullest part of hips. For inseam, measure from the crotch point down to the ankle hem.
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-white border border-[#EAE3D4] space-y-1">
-                <div className="font-bold text-[#121212] flex items-center gap-1.5">
-                  <span className="text-[#8C7A58]">04.</span> Kids Height / Age
+              <div className="p-3 rounded-xl bg-white border border-neutral-200 space-y-1">
+                <div className="font-bold text-[#10264B] flex items-center gap-1.5">
+                  <span className="text-[#F5B817]">04.</span> Kids Height / Age
                 </div>
                 <p className="text-neutral-500 text-[11px] leading-relaxed">
                   Stand child barefoot flat against a wall; measure straight from crown to floor. Size up for fast growers.
@@ -396,12 +396,12 @@ export function SizeGuideModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 sm:px-8 py-4 border-t border-[#EAE3D4] bg-white">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 sm:px-8 py-4 border-t border-neutral-200 bg-white">
           <div className="text-xs text-neutral-500 text-center sm:text-left">
             Need bespoke advice? Reach our concierge at{" "}
             <a
               href="mailto:concierge@malliandco.com"
-              className="font-bold text-[#8C7A58] underline hover:text-black"
+              className="font-bold text-[#10264B] underline hover:text-[#D39B0A]"
             >
               concierge@malliandco.com
             </a>
@@ -410,7 +410,7 @@ export function SizeGuideModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#121212] text-white text-xs font-sans font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors shadow-sm"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#10264B] text-white text-xs font-sans font-bold uppercase tracking-wider hover:bg-[#0B1B36] transition-colors shadow-sm"
           >
             Close &amp; Return to Product
           </button>

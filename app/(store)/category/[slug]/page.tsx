@@ -8,9 +8,10 @@ import { ProductCatalogView } from "@/components/store/ProductCatalogView";
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{
+    category?: string | string[];
     size?: string | string[];
     color?: string | string[];
-    brand?: string;
+    brand?: string | string[];
     sort?: "newest" | "price-asc" | "price-desc";
     minPrice?: string;
     maxPrice?: string;
@@ -144,23 +145,20 @@ export default async function CategoryPage({
     notFound();
   }
 
-  const sizes = Array.isArray(search.size)
-    ? search.size
-    : search.size
-    ? [search.size]
-    : [];
+  const toArray = (val?: string | string[]) =>
+    Array.isArray(val) ? val : val ? [val] : [];
 
-  const colors = Array.isArray(search.color)
-    ? search.color
-    : search.color
-    ? [search.color]
-    : [];
+  const categories = toArray(search.category);
+  const sizes = toArray(search.size);
+  const colors = toArray(search.color);
+  const brands = toArray(search.brand);
 
   const catalogResult = await getCatalogProducts({
     categorySlug: slug,
+    categorySlugs: categories,
     sizes,
     colors,
-    brandSlug: search.brand,
+    brandSlugs: brands,
     sortBy: search.sort || "newest",
     minPricePaise: search.minPrice ? parseInt(search.minPrice, 10) * 100 : undefined,
     maxPricePaise: search.maxPrice ? parseInt(search.maxPrice, 10) * 100 : undefined,
@@ -169,6 +167,7 @@ export default async function CategoryPage({
 
   const parentGender = category.gender === "MEN" ? "Men" : "Kids";
   const parentUrl = category.gender === "MEN" ? "/men" : "/kids";
+  const parentLabel = parentGender === "Men" ? "Men's Wear" : "Kids' Wear";
 
   const breadcrumbsJsonLd = {
     "@context": "https://schema.org",
@@ -206,6 +205,12 @@ export default async function CategoryPage({
         title={category.name}
         subtitle={category.description}
         genderFilter={category.gender}
+        showCategoryFilter={catalogResult.filterFacets.categories.length > 1 || categories.length > 0}
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: parentLabel, href: parentUrl },
+          { label: category.name },
+        ]}
       />
     </>
   );

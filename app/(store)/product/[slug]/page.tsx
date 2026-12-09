@@ -10,6 +10,7 @@ import { RecentlyViewedTracker } from "@/components/product/RecentlyViewedTracke
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ color?: string }>;
 }
 
 export async function generateMetadata({
@@ -57,8 +58,11 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProductDetailPage({ params }: ProductPageProps) {
-  const { slug } = await params;
+export default async function ProductDetailPage({
+  params,
+  searchParams,
+}: ProductPageProps) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const product = await getProductBySlug(slug);
 
   if (!product) {
@@ -90,7 +94,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <RecentlyViewedTracker slug={product.slug} />
-      <ProductDetailView product={product} />
+      <ProductDetailView product={product} initialColor={query?.color} />
       <SimilarProductsSection
         currentProduct={product}
         initialProducts={similarProducts}

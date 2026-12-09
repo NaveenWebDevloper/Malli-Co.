@@ -120,6 +120,8 @@ export default async function CheckoutPaymentPage({
       shippingPaise={order.totals?.shippingPaise || 0}
       taxPaise={order.totals?.taxPaise || 0}
       discountPaise={order.totals?.discountPaise || 0}
+      couponCode={order.totals?.couponCode}
+      couponDiscountPaise={order.totals?.couponDiscountPaise || 0}
       expiresAt={expiresAtIso}
       items={orderItems}
       shippingAddress={{

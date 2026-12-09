@@ -11,7 +11,9 @@ import { activeStorefrontProductFilter, activeVariantFilter } from "./catalog-qu
 export interface CatalogFilterOptions {
   gender?: "MEN" | "KIDS";
   categorySlug?: string;
+  categorySlugs?: string[];
   brandSlug?: string;
+  brandSlugs?: string[];
   sizes?: string[];
   colors?: string[];
   minPricePaise?: number;
@@ -49,6 +51,7 @@ export interface CatalogProductItem {
   colorSwatches: Array<{
     name: string;
     hex: string;
+    image?: string;
   }>;
   availableSizes: string[];
   availableColors: string[];
@@ -73,12 +76,25 @@ export interface CatalogResult {
   totalPages: number;
   filterFacets: {
     sizes: string[];
+    sizeCounts?: { name: string; count: number }[];
     colors: string[];
+    colorCounts?: { name: string; hex: string; count: number }[];
     brands: { name: string; slug: string; count: number }[];
     categories: { name: string; slug: string; count: number }[];
     minPricePaise: number;
     maxPricePaise: number;
   };
+}
+
+const STANDARD_SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "2XL", "3XL"];
+
+function compareSizes(a: string, b: string): number {
+  const idxA = STANDARD_SIZE_ORDER.indexOf(a.toUpperCase());
+  const idxB = STANDARD_SIZE_ORDER.indexOf(b.toUpperCase());
+  if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+  if (idxA !== -1) return -1;
+  if (idxB !== -1) return 1;
+  return a.localeCompare(b, undefined, { numeric: true });
 }
 
 /**
@@ -135,7 +151,9 @@ export async function getCatalogProducts(
   const {
     gender,
     categorySlug,
+    categorySlugs = [],
     brandSlug,
+    brandSlugs = [],
     sizes = [],
     colors = [],
     minPricePaise,
@@ -146,73 +164,84 @@ export async function getCatalogProducts(
     limit = 12,
   } = options;
 
-  const query: mongoose.FilterQuery<IProduct> = activeStorefrontProductFilter();
+  const contextQuery: mongoose.FilterQuery<IProduct> = activeStorefrontProductFilter();
 
   if (gender) {
-    query.gender = gender;
+    contextQuery.gender = gender;
   }
 
-  // Filter by category slug
-  if (categorySlug) {
-    const normalized = categorySlug.toLowerCase().trim();
+  // Helper to resolve category ObjectIds (including subcategories or umbrella aliases)
+  const resolveCategoryQueryIds = async (slugInput: string): Promise<{
+    catIds: mongoose.Types.ObjectId[] | null;
+    textFallbackRegex: string | null;
+  }> => {
+    const normalized = slugInput.toLowerCase().trim();
     const categoryDoc = await Category.findOne({ slug: normalized, isActive: true }).lean();
     if (categoryDoc) {
-      // Also include subcategories if parent
       const subcategories = await Category.find({ parentId: categoryDoc._id, isActive: true }).lean();
-      const catIds = [categoryDoc._id, ...subcategories.map((c) => c._id)];
-      query.categoryId = { $in: catIds };
-    } else {
-      // Smart umbrella/alias category resolution
-      let catRegex: RegExp | null = null;
-      if (/^(?:mens?[-_]?)?shirts?$/i.test(normalized)) {
-        catRegex = /shirt/i;
-      } else if (/^(?:mens?[-_]?)?t[-_]?shirts?$|^tshirts?$/i.test(normalized)) {
-        catRegex = /t[-_]?shirt|tee/i;
-      } else if (/^(?:mens?[-_]?)?jeans?$/i.test(normalized)) {
-        catRegex = /jean/i;
-      } else if (/^(?:mens?[-_]?)?pants?$|trousers?$/i.test(normalized)) {
-        catRegex = /pant|trouser/i;
-      }
-
-      if (catRegex) {
-        const matchingCategories = await Category.find({
-          $or: [{ slug: catRegex }, { name: catRegex }],
-          isActive: true,
-        }).lean();
-
-        if (matchingCategories.length > 0) {
-          query.categoryId = { $in: matchingCategories.map((c) => c._id) };
-        } else {
-          query.$or = [
-            { name: { $regex: normalized.replace(/[-_]/g, " "), $options: "i" } },
-            { description: { $regex: normalized.replace(/[-_]/g, " "), $options: "i" } },
-          ];
-        }
-      }
+      return {
+        catIds: [categoryDoc._id, ...subcategories.map((c) => c._id)] as mongoose.Types.ObjectId[],
+        textFallbackRegex: null,
+      };
     }
-  }
 
-  // Filter by brand slug
-  if (brandSlug) {
-    const brandDoc = await Brand.findOne({ slug: brandSlug, isActive: true }).lean();
-    if (brandDoc) {
-      query.brandId = brandDoc._id;
+    let catRegex: RegExp | null = null;
+    if (/^(?:mens?[-_]?)?shirts?$/i.test(normalized)) {
+      catRegex = /shirt/i;
+    } else if (/^(?:mens?[-_]?)?t[-_]?shirts?$|^tshirts?$/i.test(normalized)) {
+      catRegex = /t[-_]?shirt|tee/i;
+    } else if (/^(?:mens?[-_]?)?jeans?$/i.test(normalized)) {
+      catRegex = /jean/i;
+    } else if (/^(?:mens?[-_]?)?pants?$|trousers?$/i.test(normalized)) {
+      catRegex = /pant|trouser/i;
     }
-  }
 
-  // Price range filters
-  if (minPricePaise !== undefined || maxPricePaise !== undefined) {
-    query.basePricePaise = {};
-    if (minPricePaise !== undefined) query.basePricePaise.$gte = minPricePaise;
-    if (maxPricePaise !== undefined) query.basePricePaise.$lte = maxPricePaise;
+    if (catRegex) {
+      const matchingCategories = await Category.find({
+        $or: [{ slug: catRegex }, { name: catRegex }],
+        isActive: true,
+      }).lean();
+
+      if (matchingCategories.length > 0) {
+        return {
+          catIds: matchingCategories.map((c) => c._id) as mongoose.Types.ObjectId[],
+          textFallbackRegex: null,
+        };
+      }
+      return {
+        catIds: null,
+        textFallbackRegex: normalized.replace(/[-_]/g, " "),
+      };
+    }
+
+    return { catIds: null, textFallbackRegex: null };
+  };
+
+  // Page-level category scope (e.g., /category/[slug])
+  if (categorySlug) {
+    const resolved = await resolveCategoryQueryIds(categorySlug);
+    if (resolved.catIds) {
+      contextQuery.categoryId = { $in: resolved.catIds };
+    } else if (resolved.textFallbackRegex) {
+      contextQuery.$or = [
+        { name: { $regex: resolved.textFallbackRegex, $options: "i" } },
+        { description: { $regex: resolved.textFallbackRegex, $options: "i" } },
+      ];
+    }
   }
 
   // Search keyword
   if (search && search.trim()) {
-    query.$or = [
+    const searchOr = [
       { name: { $regex: search.trim(), $options: "i" } },
       { description: { $regex: search.trim(), $options: "i" } },
     ];
+    if (contextQuery.$or) {
+      contextQuery.$and = [{ $or: contextQuery.$or }, { $or: searchOr }];
+      delete contextQuery.$or;
+    } else {
+      contextQuery.$or = searchOr;
+    }
   }
 
   // Sorting
@@ -223,38 +252,205 @@ export async function getCatalogProducts(
     sortObj = { basePricePaise: -1 };
   }
 
-  const skip = (page - 1) * limit;
-
-  // 1. Fetch matching products
-  const [products, totalCount] = await Promise.all([
-    Product.find(query)
+  // 1. Fetch lightweight base context products & active metadata to compute accurate facets
+  const [contextProducts, allBrands, allCategories] = await Promise.all([
+    Product.find(contextQuery)
+      .select("_id categoryId brandId basePricePaise createdAt")
       .sort(sortObj)
-      .skip(skip)
-      .limit(limit)
-      .populate("brandId", "name slug")
-      .populate("categoryId", "name slug")
       .lean(),
-    Product.countDocuments(query),
+    Brand.find({ isActive: true }).select("name slug").lean(),
+    Category.find({ isActive: true, ...(gender ? { gender } : {}) })
+      .select("name slug parentId")
+      .lean(),
   ]);
 
-  const productIds = products.map((p) => p._id);
+  const contextProductIds = contextProducts.map((p) => p._id);
 
-  // 2. Fetch variants for these products
-  const variants = await Variant.find(
-    activeVariantFilter({
-      productId: { $in: productIds },
-    })
-  ).lean();
+  const contextVariants =
+    contextProductIds.length > 0
+      ? await Variant.find(
+          activeVariantFilter({
+            productId: { $in: contextProductIds },
+          }),
+        )
+          .select("productId options pricePaise compareAtPricePaise stock")
+          .lean()
+      : [];
 
-  const variantsByProduct = new Map<string, typeof variants>();
-  for (const v of variants) {
+  const contextVariantsByProduct = new Map<string, typeof contextVariants>();
+  for (const v of contextVariants) {
     const pId = v.productId.toString();
-    const list = variantsByProduct.get(pId) || [];
+    const list = contextVariantsByProduct.get(pId) || [];
     list.push(v);
-    variantsByProduct.set(pId, list);
+    contextVariantsByProduct.set(pId, list);
   }
 
-  // 3. Map into catalog items and collect available facets
+  // Build facet counts across the entire page context
+  const categoryCountMap = new Map<string, number>();
+  const brandCountMap = new Map<string, number>();
+  const sizeCountMap = new Map<string, number>();
+  const colorCountMap = new Map<string, number>();
+  let observedMinPrice = Infinity;
+  let observedMaxPrice = 0;
+
+  // Map product attributes for filtering
+  const productFacetMeta = new Map<
+    string,
+    { sizes: Set<string>; colors: Set<string>; effectivePrice: number }
+  >();
+
+  for (const p of contextProducts) {
+    const pId = p._id.toString();
+    const pVars = contextVariantsByProduct.get(pId) || [];
+
+    if (p.categoryId) {
+      const catIdStr = p.categoryId.toString();
+      categoryCountMap.set(catIdStr, (categoryCountMap.get(catIdStr) || 0) + 1);
+    }
+    if (p.brandId) {
+      const brandIdStr = p.brandId.toString();
+      brandCountMap.set(brandIdStr, (brandCountMap.get(brandIdStr) || 0) + 1);
+    }
+
+    const pSizes = new Set<string>();
+    const pColors = new Set<string>();
+    let minVariantPrice = p.basePricePaise;
+
+    for (const v of pVars) {
+      if (typeof v.pricePaise === "number" && v.pricePaise > 0) {
+        minVariantPrice = Math.min(minVariantPrice, v.pricePaise);
+      }
+
+      if (v.options instanceof Map) {
+        const s = v.options.get("Size");
+        const c = v.options.get("Color");
+        if (s) pSizes.add(s);
+        if (c) pColors.add(c);
+      } else if (v.options && typeof v.options === "object") {
+        const opt = v.options as Record<string, string>;
+        if (opt.Size) pSizes.add(opt.Size);
+        if (opt.Color) pColors.add(opt.Color);
+      }
+    }
+
+    if (minVariantPrice < observedMinPrice) observedMinPrice = minVariantPrice;
+    if (minVariantPrice > observedMaxPrice) observedMaxPrice = minVariantPrice;
+
+    for (const s of pSizes) {
+      sizeCountMap.set(s, (sizeCountMap.get(s) || 0) + 1);
+    }
+    for (const c of pColors) {
+      colorCountMap.set(c, (colorCountMap.get(c) || 0) + 1);
+    }
+
+    productFacetMeta.set(pId, {
+      sizes: pSizes,
+      colors: pColors,
+      effectivePrice: minVariantPrice,
+    });
+  }
+
+  // Resolve sidebar multi-category & multi-brand filter IDs
+  const selectedCategoryIds = new Set<string>();
+  const combinedCatSlugs = categorySlugs.filter(Boolean);
+  if (combinedCatSlugs.length > 0) {
+    for (const slugItem of combinedCatSlugs) {
+      const catDoc = allCategories.find((c) => c.slug === slugItem.toLowerCase().trim());
+      if (catDoc) {
+        selectedCategoryIds.add(catDoc._id.toString());
+        for (const sub of allCategories) {
+          if (sub.parentId && sub.parentId.toString() === catDoc._id.toString()) {
+            selectedCategoryIds.add(sub._id.toString());
+          }
+        }
+      }
+    }
+  }
+
+  const selectedBrandIds = new Set<string>();
+  const combinedBrandSlugs = [...(brandSlug ? [brandSlug] : []), ...brandSlugs].filter(Boolean);
+  if (combinedBrandSlugs.length > 0) {
+    for (const bSlug of combinedBrandSlugs) {
+      const brandDoc = allBrands.find((b) => b.slug === bSlug.toLowerCase().trim());
+      if (brandDoc) {
+        selectedBrandIds.add(brandDoc._id.toString());
+      }
+    }
+  }
+
+  // Filter matching products accurately before pagination
+  const normalizedSizes = sizes.map((s) => s.toLowerCase());
+  const normalizedColors = colors.map((c) => c.toLowerCase());
+
+  const filteredContextProducts = contextProducts.filter((p) => {
+    const pId = p._id.toString();
+    const meta = productFacetMeta.get(pId);
+
+    if (combinedCatSlugs.length > 0) {
+      if (!p.categoryId || !selectedCategoryIds.has(p.categoryId.toString())) {
+        return false;
+      }
+    }
+
+    if (combinedBrandSlugs.length > 0) {
+      if (!p.brandId || !selectedBrandIds.has(p.brandId.toString())) {
+        return false;
+      }
+    }
+
+    if (minPricePaise !== undefined && (meta?.effectivePrice ?? p.basePricePaise) < minPricePaise) {
+      return false;
+    }
+    if (maxPricePaise !== undefined && (meta?.effectivePrice ?? p.basePricePaise) > maxPricePaise) {
+      return false;
+    }
+
+    if (normalizedSizes.length > 0) {
+      const hasMatchingSize = meta
+        ? Array.from(meta.sizes).some((s) => normalizedSizes.includes(s.toLowerCase()))
+        : false;
+      if (!hasMatchingSize) return false;
+    }
+
+    if (normalizedColors.length > 0) {
+      const hasMatchingColor = meta
+        ? Array.from(meta.colors).some((c) => normalizedColors.includes(c.toLowerCase()))
+        : false;
+      if (!hasMatchingColor) return false;
+    }
+
+    return true;
+  });
+
+  const totalCount = filteredContextProducts.length;
+  const totalPages = Math.ceil(totalCount / limit) || 1;
+  const skip = (page - 1) * limit;
+  const pagedIds = filteredContextProducts.slice(skip, skip + limit).map((p) => p._id);
+
+  // 2. Fetch full documents only for the current page
+  const rawPagedProducts =
+    pagedIds.length > 0
+      ? await Product.find({ _id: { $in: pagedIds } })
+          .populate("brandId", "name slug")
+          .populate("categoryId", "name slug")
+          .lean()
+      : [];
+
+  const pagedMap = new Map<string, (typeof rawPagedProducts)[number]>();
+  for (const prod of rawPagedProducts) {
+    pagedMap.set(prod._id.toString(), prod);
+  }
+  const products = pagedIds
+    .map((id) => pagedMap.get(id.toString()))
+    .filter((p): p is (typeof rawPagedProducts)[number] => Boolean(p));
+
+  const variantsByProduct = new Map<string, typeof contextVariants>();
+  for (const id of pagedIds) {
+    const pId = id.toString();
+    variantsByProduct.set(pId, contextVariantsByProduct.get(pId) || []);
+  }
+
+  // 3. Map into catalog items
   const catalogProducts: CatalogProductItem[] = [];
 
   for (const p of products) {
@@ -282,14 +478,6 @@ export async function getCatalogProducts(
       }
     }
 
-    // Size / Color filtering if specified in query
-    if (sizes.length > 0 && !sizes.some((s) => sizeSet.has(s))) {
-      continue;
-    }
-    if (colors.length > 0 && !colors.some((c) => colorSet.has(c))) {
-      continue;
-    }
-
     const brandData =
       p.brandId && typeof p.brandId === "object" && "name" in p.brandId
         ? {
@@ -308,11 +496,52 @@ export async function getCatalogProducts(
           }
         : undefined;
 
-    const firstImg = p.images?.[0] || "/images/placeholder.jpg";
-    const secondImg = p.images?.[1] || firstImg;
+    let firstImg = p.images?.[0] || "/images/placeholder.jpg";
+    let secondImg = p.images?.[1] || firstImg;
     const resolvedPricing = resolvePrice(pVariants[0] || null, p, activeCampaigns);
     const colorList = Array.from(colorSet);
-    const swatches = colorList.map((c) => ({ name: c, hex: getColorHex(c) }));
+
+    const colorPrimaryImgMap = new Map<string, string>();
+    const colorAllImgsMap = new Map<string, string[]>();
+    for (const v of pVariants) {
+      let cName: string | undefined;
+      if (v.options instanceof Map) {
+        cName = v.options.get("Color");
+      } else if (v.options && typeof v.options === "object") {
+        cName = (v.options as Record<string, string>).Color;
+      }
+      if (!cName) continue;
+      const validImgs = (v.images || []).filter(
+        (img) => Boolean(img) && !img.includes("simulated_"),
+      );
+      if (validImgs.length > 0 && !colorPrimaryImgMap.has(cName)) {
+        colorPrimaryImgMap.set(cName, validImgs[0]);
+        colorAllImgsMap.set(cName, validImgs);
+      }
+    }
+    const distinctPrimaryImages = new Set(colorPrimaryImgMap.values());
+    const hasDistinctColorImages = distinctPrimaryImages.size > 1;
+
+    // When filtered by Color, prioritize the selected color variant's photo on the card
+    if (colors.length > 0) {
+      const normalizedTargets = colors.map((c) => c.trim().toLowerCase());
+      const matchedColor = colorList.find((c) =>
+        normalizedTargets.includes(c.trim().toLowerCase()),
+      );
+      if (matchedColor && colorAllImgsMap.has(matchedColor)) {
+        const cImgs = colorAllImgsMap.get(matchedColor)!;
+        firstImg = cImgs[0] || firstImg;
+        secondImg = cImgs[1] || firstImg;
+      }
+    }
+
+    const swatches = colorList.map((c) => ({
+      name: c,
+      hex: getColorHex(c),
+      ...(hasDistinctColorImages && colorPrimaryImgMap.get(c)
+        ? { image: colorPrimaryImgMap.get(c) }
+        : {}),
+    }));
 
     const mappedVariants = pVariants.map((v) => {
       let optRec: Record<string, string> = {};
@@ -337,7 +566,7 @@ export async function getCatalogProducts(
       gender: p.gender,
       type: p.type,
       basePricePaise: p.basePricePaise,
-      compareAtPricePaise: compareAtPrice,
+      compareAtPricePaise: resolvedPricing.compareAtPrice || compareAtPrice || p.compareAtPricePaise,
       pricing: resolvedPricing,
       createdAt: p.createdAt ? p.createdAt.toISOString() : undefined,
       firstImage: firstImg,
@@ -346,7 +575,7 @@ export async function getCatalogProducts(
       brand: brandData,
       category: categoryData,
       colorSwatches: swatches,
-      availableSizes: Array.from(sizeSet),
+      availableSizes: Array.from(sizeSet).sort(compareSizes),
       availableColors: colorList,
       variants: mappedVariants,
       totalStock,
@@ -354,32 +583,47 @@ export async function getCatalogProducts(
     });
   }
 
-  // 4. Fetch available facet filters for current context
-  const [allBrands, allCategories] = await Promise.all([
-    Brand.find({ isActive: true }).select("name slug").lean(),
-    Category.find({ isActive: true, ...(gender ? { gender } : {}) }).select("name slug").lean(),
-  ]);
+  // 4. Build sorted facet lists with real counts
+  const sortedSizeEntries = Array.from(sizeCountMap.entries())
+    .sort(([a], [b]) => compareSizes(a, b))
+    .map(([name, count]) => ({ name, count }));
+
+  const sortedColorEntries = Array.from(colorCountMap.entries())
+    .sort(([, countA], [, countB]) => countB - countA)
+    .map(([name, count]) => ({ name, hex: getColorHex(name), count }));
+
+  const categoryFacets = allCategories
+    .map((c) => ({
+      name: c.name,
+      slug: c.slug,
+      count: categoryCountMap.get(c._id.toString()) || 0,
+    }))
+    .filter((c) => c.count > 0)
+    .sort((a, b) => b.count - a.count);
+
+  const brandFacets = allBrands
+    .map((b) => ({
+      name: b.name,
+      slug: b.slug,
+      count: brandCountMap.get(b._id.toString()) || 0,
+    }))
+    .filter((b) => b.count > 0)
+    .sort((a, b) => b.count - a.count);
 
   return {
     products: catalogProducts,
     totalCount,
     page,
-    totalPages: Math.ceil(totalCount / limit) || 1,
+    totalPages,
     filterFacets: {
-      sizes: ["S", "M", "L", "XL", "XXL"],
-      colors: ["Navy Blue", "Olive Green", "Burgundy", "White", "Black", "Charcoal"],
-      brands: allBrands.map((b) => ({
-        name: b.name,
-        slug: b.slug,
-        count: 0,
-      })),
-      categories: allCategories.map((c) => ({
-        name: c.name,
-        slug: c.slug,
-        count: 0,
-      })),
-      minPricePaise: 99900,
-      maxPricePaise: 999900,
+      sizes: sortedSizeEntries.map((s) => s.name),
+      sizeCounts: sortedSizeEntries,
+      colors: sortedColorEntries.map((c) => c.name),
+      colorCounts: sortedColorEntries,
+      brands: brandFacets,
+      categories: categoryFacets,
+      minPricePaise: observedMinPrice === Infinity ? 49900 : observedMinPrice,
+      maxPricePaise: observedMaxPrice === 0 ? 999900 : observedMaxPrice,
     },
   };
 }

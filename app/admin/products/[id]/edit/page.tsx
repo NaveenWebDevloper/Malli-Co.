@@ -72,6 +72,9 @@ export default async function EditProductPage({
     gender: product.gender,
     type: product.type,
     basePrice: paiseToRupees(product.basePricePaise),
+    compareAtPrice: product.compareAtPricePaise
+      ? paiseToRupees(product.compareAtPricePaise)
+      : null,
     status: product.status,
     images: product.images || [],
     productAttributes: product.productAttributes || [],
