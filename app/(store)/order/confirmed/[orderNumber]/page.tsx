@@ -106,6 +106,15 @@ export default async function OrderConfirmedPage({
         isOwner={Boolean(isOwner)}
       />
 
+      <div className="flex justify-end">
+        <Link
+          href={`/account/orders/${encodeURIComponent(order.orderNumber)}`}
+          className="inline-flex items-center justify-center rounded-full bg-[#10264B] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#0B1B36]"
+        >
+          Track Order Status →
+        </Link>
+      </div>
+
       {/* 2. Manual UPI / Payment Verification State */}
       <div className="space-y-4">
         {isPaid ? (

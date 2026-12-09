@@ -135,6 +135,29 @@ export interface IPaymentDetails {
   rejectionReason?: string;
 }
 
+export interface ITrackingDetails {
+  courierName?: string;
+  trackingNumber?: string;
+  trackingUrl?: string;
+  estimatedDeliveryAt?: Date;
+  shippedAt?: Date;
+  deliveredAt?: Date;
+  updatedAt?: Date;
+}
+
+export const TrackingDetailsSchema = new Schema<ITrackingDetails>(
+  {
+    courierName: { type: String, trim: true, maxlength: 80 },
+    trackingNumber: { type: String, trim: true, maxlength: 80 },
+    trackingUrl: { type: String, trim: true, maxlength: 2048 },
+    estimatedDeliveryAt: { type: Date },
+    shippedAt: { type: Date },
+    deliveredAt: { type: Date },
+    updatedAt: { type: Date },
+  },
+  { _id: false },
+);
+
 export const PaymentDetailsSchema = new Schema<IPaymentDetails>(
   {
     method: {
@@ -164,6 +187,7 @@ export interface IOrder extends Document {
   paymentMethod?: PaymentMethod;
   shippingMethod?: "STANDARD" | "EXPRESS";
   paymentDetails?: IPaymentDetails;
+  trackingDetails?: ITrackingDetails;
   totals: IOrderTotals;
   shippingAddress: IAddress;
   timeline: IOrderTimeline[];
@@ -233,6 +257,7 @@ const OrderSchema = new Schema<IOrder>(
       type: PaymentDetailsSchema,
       default: () => ({}),
     },
+    trackingDetails: { type: TrackingDetailsSchema, default: () => ({}) },
     totals: {
       type: OrderTotalsSchema,
       required: true,

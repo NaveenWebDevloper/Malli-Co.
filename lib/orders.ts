@@ -139,11 +139,19 @@ export async function updateOrderStatus(
       }
 
       // Append to timeline
+      const transitionedAt = new Date();
+      if (newStatus === "SHIPPED") {
+        order.set("trackingDetails.shippedAt", transitionedAt);
+        order.set("trackingDetails.updatedAt", transitionedAt);
+      } else if (newStatus === "DELIVERED") {
+        order.set("trackingDetails.deliveredAt", transitionedAt);
+        order.set("trackingDetails.updatedAt", transitionedAt);
+      }
       order.timeline.push({
         status: newStatus,
         note: transitionNote || `Status transitioned from ${order.status} to ${newStatus}`,
         performedBy,
-        timestamp: new Date(),
+        timestamp: transitionedAt,
       });
 
       // Update order status and clear expiration

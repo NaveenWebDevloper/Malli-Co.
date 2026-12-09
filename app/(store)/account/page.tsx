@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { connectDB } from "@/lib/db";
@@ -24,6 +25,7 @@ export default async function CustomerAccountPage() {
   const customer = await Customer.findById(session.user.id).lean();
   const orders = await Order.find({ customerId: session.user.id })
     .sort({ createdAt: -1 })
+    .populate("items.productId", "images")
     .lean();
 
   const totalSpentPaise = orders
@@ -229,7 +231,7 @@ export default async function CustomerAccountPage() {
       </div>
 
       {/* Complete Order History Section */}
-      <div className="space-y-6">
+      <div id="order-history" className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-sans font-bold uppercase tracking-wider text-[#10264B]">
             Order History ({orders.length})
@@ -301,16 +303,16 @@ export default async function CustomerAccountPage() {
                     • Delivered to {o.shippingAddress?.city}, {o.shippingAddress?.state}
                   </p>
 
-                  {/* Line Items Preview */}
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {o.items?.map((item, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center text-[11px] bg-[#F8FAFC] border border-neutral-200 px-2.5 py-1 rounded-md text-[#10264B]"
-                      >
-                        {item.nameSnapshot} × {item.qty}
-                      </span>
-                    ))}
+                  {/* Thumbnail preview */}
+                  <div className="flex items-center gap-2 pt-1">
+                    {o.items?.slice(0, 4).map((item, idx) => {
+                      const product = item.productId as unknown as { images?: string[] };
+                      const image = item.imageSnapshot || product?.images?.[0];
+                      return <div key={idx} className="relative h-12 w-10 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100" title={`${item.nameSnapshot} × ${item.qty}`}>
+                        {image ? <Image src={image} alt={item.nameSnapshot} fill sizes="40px" className="object-cover" /> : <span className="flex h-full items-center justify-center text-[8px] text-neutral-400">M&amp;C</span>}
+                      </div>;
+                    })}
+                    <span className="ml-1 text-xs text-neutral-500">{o.items.length} {o.items.length === 1 ? "garment" : "garments"}</span>
                   </div>
                 </div>
 
@@ -322,7 +324,7 @@ export default async function CustomerAccountPage() {
                     href={`/account/orders/${encodeURIComponent(o.orderNumber)}`}
                     className="px-5 py-2 rounded-full bg-[#10264B] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0B1B36] transition-colors shadow-sm inline-block text-center"
                   >
-                    View Details →
+                    Track Package &amp; Details →
                   </Link>
                 </div>
               </div>

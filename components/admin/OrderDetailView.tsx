@@ -73,6 +73,12 @@ interface OrderDetail {
     performedBy?: string;
     timestamp: string;
   }[];
+  trackingDetails?: {
+    courierName?: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+    estimatedDeliveryAt?: string;
+  };
   createdAt: string;
   updatedAt: string;
 }
@@ -93,6 +99,30 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const [verifyMessage, setVerifyMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [showRejectBox, setShowRejectBox] = useState(false);
+  const [trackingForm, setTrackingForm] = useState({ courierName: "", trackingNumber: "", trackingUrl: "", estimatedDeliveryAt: "" });
+  const [isSavingTracking, setIsSavingTracking] = useState(false);
+  const [trackingMessage, setTrackingMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const handleTrackingSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsSavingTracking(true);
+    setTrackingMessage(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/tracking`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(trackingForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save tracking details");
+      setTrackingMessage({ type: "success", text: "Shipment tracking details saved." });
+      await fetchOrderDetail();
+    } catch (err) {
+      setTrackingMessage({ type: "error", text: err instanceof Error ? err.message : "Could not save tracking details" });
+    } finally {
+      setIsSavingTracking(false);
+    }
+  };
 
   const handleVerifyPayment = async (action: "APPROVE" | "REJECT") => {
     setIsVerifying(true);
@@ -135,6 +165,12 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
       }
       const data = await res.json();
       setOrder(data.order);
+      setTrackingForm({
+        courierName: data.order.trackingDetails?.courierName || "",
+        trackingNumber: data.order.trackingDetails?.trackingNumber || "",
+        trackingUrl: data.order.trackingDetails?.trackingUrl || "",
+        estimatedDeliveryAt: data.order.trackingDetails?.estimatedDeliveryAt ? new Date(data.order.trackingDetails.estimatedDeliveryAt).toISOString().slice(0, 10) : "",
+      });
       const allowed = getAllowedNextStatuses(data.order.status);
       setTargetStatus(allowed.length > 0 ? allowed[0] : "");
     } catch (err) {
@@ -456,6 +492,22 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
           )}
         </div>
       )}
+
+      {/* Status Transition Control Panel */}
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="mb-4">
+          <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">Shipment &amp; Courier Tracking</h3>
+          <p className="mt-1 text-xs text-neutral-500">Add carrier details and an estimated delivery date for the customer tracking page.</p>
+        </div>
+        {trackingMessage && <p role="status" className={`mb-3 rounded-lg border px-3 py-2 text-xs ${trackingMessage.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>{trackingMessage.text}</p>}
+        <form onSubmit={handleTrackingSave} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-xs font-medium text-neutral-600">Courier partner<input value={trackingForm.courierName} onChange={(e) => setTrackingForm({ ...trackingForm, courierName: e.target.value })} maxLength={80} placeholder="Delhivery" className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900" /></label>
+          <label className="text-xs font-medium text-neutral-600">Tracking / AWB number<input value={trackingForm.trackingNumber} onChange={(e) => setTrackingForm({ ...trackingForm, trackingNumber: e.target.value })} maxLength={80} placeholder="AWB number" className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900" /></label>
+          <label className="text-xs font-medium text-neutral-600">Tracking URL (HTTPS)<input type="url" value={trackingForm.trackingUrl} onChange={(e) => setTrackingForm({ ...trackingForm, trackingUrl: e.target.value })} maxLength={2048} placeholder="https://..." className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900" /></label>
+          <label className="text-xs font-medium text-neutral-600">Expected delivery<input type="date" value={trackingForm.estimatedDeliveryAt} onChange={(e) => setTrackingForm({ ...trackingForm, estimatedDeliveryAt: e.target.value })} className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900" /></label>
+          <div className="sm:col-span-2 lg:col-span-4 flex justify-end"><button disabled={isSavingTracking} className="rounded-lg bg-[#10264B] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{isSavingTracking ? "Saving…" : "Save Tracking Details"}</button></div>
+        </form>
+      </section>
 
       {/* Status Transition Control Panel */}
       <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
