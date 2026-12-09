@@ -30,6 +30,7 @@ export function AuthForm({
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPhone, setRegPhone] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [regPassword, setRegPassword] = useState("");
   const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [showRegPassword, setShowRegPassword] = useState(false);
@@ -105,6 +106,7 @@ export function AuthForm({
           email: regEmail.trim(),
           phone: regPhone.trim(),
           password: regPassword,
+          marketingConsent,
         }),
       });
 
@@ -283,6 +285,12 @@ export function AuthForm({
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-xs text-[#10264B] focus:outline-none focus:border-[#F5B817] focus:ring-1 focus:ring-[#F5B817] transition-all placeholder:text-neutral-400"
                 />
               </div>
+
+              {/* Optional marketing updates */}
+              <label className="flex items-start gap-2 text-[11px] leading-5 text-neutral-600">
+                <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} className="mt-1 accent-[#10264B]" />
+                <span>Email me about new collections and offers. I can unsubscribe at any time.</span>
+              </label>
 
               {/* Password */}
               <div>

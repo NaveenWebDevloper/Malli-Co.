@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { Order, type IOrder } from "../models/Order.ts";
 import { Variant } from "../models/Variant.ts";
 import { InventoryMovement } from "../models/InventoryMovement.ts";
-import { sendOrderConfirmationEmail } from "./email.ts";
+import { enqueueOrderPaidEmails, enqueueOrderStatusEmail } from "./email.ts";
 import {
   type OrderStatus,
   isValidStatusTransition,
@@ -158,6 +158,7 @@ export async function updateOrderStatus(
       order.status = newStatus;
       order.expiresAt = undefined;
       await order.save({ session });
+      await enqueueOrderStatusEmail(order, newStatus, transitionNote, transitionedAt.toISOString(), session);
 
       result = {
         order,
@@ -340,17 +341,9 @@ export async function confirmOrderPayment(
       });
 
       await order.save({ session });
+      await enqueueOrderPaidEmails(order, session);
       resultOrder = order;
     });
-
-    // Send confirmation email after transaction successfully commits
-    if (!isAlreadyPaid && resultOrder) {
-      try {
-        await sendOrderConfirmationEmail(resultOrder);
-      } catch (emailErr) {
-        console.warn("Failed to dispatch confirmation email:", emailErr);
-      }
-    }
 
     return {
       order: resultOrder,

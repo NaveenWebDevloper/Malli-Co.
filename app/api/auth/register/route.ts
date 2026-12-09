@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import { Customer } from "@/models/Customer";
+import { enqueueWelcomeEmail } from "@/lib/email";
 
 // Rule 6: Strict Zod validation
 const RegisterSchema = z.object({
@@ -10,6 +11,7 @@ const RegisterSchema = z.object({
   email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   phone: z.string().trim().optional(),
+  marketingConsent: z.boolean().optional().default(false),
 });
 
 export async function POST(req: NextRequest) {
@@ -34,7 +36,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, password, phone } = parsed.data;
+    const { name, email, password, phone, marketingConsent } = parsed.data;
 
     // Check if customer already exists
     const existing = await Customer.findOne({ email }).select("+passwordHash");
@@ -54,7 +56,10 @@ export async function POST(req: NextRequest) {
       existing.name = name;
       existing.passwordHash = passwordHash;
       if (phone) existing.phone = phone;
+      existing.marketingConsent = marketingConsent;
+      existing.marketingConsentAt = marketingConsent ? new Date() : undefined;
       await existing.save();
+      try { await enqueueWelcomeEmail(existing); } catch (emailError) { console.warn("Could not queue account welcome email:", emailError); }
 
       return NextResponse.json(
         {
@@ -74,7 +79,10 @@ export async function POST(req: NextRequest) {
       passwordHash,
       role: "CUSTOMER",
       addresses: [],
+      marketingConsent,
+      marketingConsentAt: marketingConsent ? new Date() : undefined,
     });
+    try { await enqueueWelcomeEmail(newCustomer); } catch (emailError) { console.warn("Could not queue account welcome email:", emailError); }
 
     return NextResponse.json(
       {

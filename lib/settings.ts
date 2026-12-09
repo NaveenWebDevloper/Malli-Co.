@@ -7,6 +7,25 @@ import {
 
 export { DEFAULT_SHIPPING_SETTINGS, type StoreShippingSettings };
 
+export async function getAdminEmailRecipients(): Promise<string[]> {
+  if (!process.env.MONGODB_URI && !process.env.MONGODB_DIRECT_URI) {
+    return (process.env.ADMIN_NOTIFICATION_EMAILS || "").split(/[;,]/).map((email) => email.trim().toLowerCase()).filter(Boolean);
+  }
+  await connectDB();
+  const doc = await Setting.findOne({ key: "ADMIN_NOTIFICATION_EMAILS" }).select("value").lean();
+  const value = doc?.value || process.env.ADMIN_NOTIFICATION_EMAILS || "";
+  return value.split(/[;,]/).map((email) => email.trim().toLowerCase()).filter(Boolean);
+}
+
+export async function updateAdminEmailRecipients(recipients: string[]): Promise<void> {
+  await connectDB();
+  await Setting.updateOne(
+    { key: "ADMIN_NOTIFICATION_EMAILS" },
+    { $set: { value: recipients.join(", "), description: "Recipients for admin transactional email alerts" } },
+    { upsert: true },
+  );
+}
+
 export interface StorePaymentSettings {
   manualUpiEnabled: boolean;
   storeUpiId: string;

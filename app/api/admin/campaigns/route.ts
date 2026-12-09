@@ -157,18 +157,21 @@ export async function POST(req: NextRequest) {
         data.discount.kind === "PERCENT"
           ? `${data.discount.value}% off`
           : `Flat ₹${Math.round(data.discount.value / 100)} off`;
-      sendNewSaleBroadcastEmail({
+      const queued = await sendNewSaleBroadcastEmail({
         name: newCampaign.name,
         slug: newCampaign.slug,
+        campaignId: newCampaign._id.toString(),
         discountSummary: `${discountStr} ${data.scope?.mode === "ALL" ? "Storewide" : "Selected Styles"}`,
         description: newCampaign.description,
         startsAt: newCampaign.startsAt,
         endsAt: newCampaign.endsAt,
-      }).catch((emailErr) => {
-        console.warn("Background sale broadcast email error:", emailErr);
+        active: newCampaign.active,
       });
-    } catch {
-      // Safe non-blocking email trigger
+      if (!queued.success) {
+        console.warn("Sale broadcast could not be fully queued.");
+      }
+    } catch (emailErr) {
+        console.warn("Background sale broadcast email error:", emailErr);
     }
 
     // Revalidate storefront cache tag

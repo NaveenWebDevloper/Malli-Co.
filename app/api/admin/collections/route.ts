@@ -108,16 +108,19 @@ export async function POST(req: NextRequest) {
 
     // Notify registered client accounts of the new Collection
     try {
-      sendNewCollectionBroadcastEmail({
+      const queued = await sendNewCollectionBroadcastEmail({
         title: collection.title || collection.name,
         subtitle: collection.subtitle,
         slug: collection.slug,
+        collectionId: collection._id.toString(),
         description: collection.description,
-      }).catch((emailErr) => {
-        console.warn("Background collection broadcast email error:", emailErr);
+        active: collection.active,
       });
-    } catch {
-      // Safe non-blocking email trigger
+      if (!queued.success) {
+        console.warn("Collection broadcast could not be fully queued.");
+      }
+    } catch (emailErr) {
+        console.warn("Background collection broadcast email error:", emailErr);
     }
 
     try {

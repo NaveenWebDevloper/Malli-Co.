@@ -2,6 +2,10 @@ import React from "react";
 
 export type IconProps = React.SVGProps<SVGSVGElement>;
 
+export function IconMail({ className = "w-5 h-5", ...props }: IconProps) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>;
+}
+
 export function IconDashboard({ className = "w-5 h-5", ...props }: IconProps) {
   return (
     <svg

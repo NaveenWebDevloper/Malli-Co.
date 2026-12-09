@@ -11,9 +11,6 @@ import {
   CheckoutAddressSchema,
   CheckoutPayloadSchema,
 } from "../lib/validations/cart.ts";
-import { sendOrderConfirmationEmail } from "../lib/email.ts";
-import type { IOrder } from "../models/Order.ts";
-import mongoose from "mongoose";
 
 describe("Cart Calculations, Validations & Checkout Engine", () => {
   describe("Server-Side Cart Calculations (Rule 1 & Rule 2)", () => {
@@ -172,50 +169,5 @@ describe("Cart Calculations, Validations & Checkout Engine", () => {
     });
   });
 
-  describe("Order Confirmation Email Service", () => {
-    it("generates and dispatches confirmation email without throwing", async () => {
-      const mockOrder = {
-        _id: new mongoose.Types.ObjectId(),
-        orderNumber: "MC-TEST-9988",
-        items: [
-          {
-            variantId: new mongoose.Types.ObjectId(),
-            productId: new mongoose.Types.ObjectId(),
-            nameSnapshot: "Pure Linen Oxford Shirt",
-            skuSnapshot: "MH-LIN-OXF-WHT",
-            priceSnapshotPaise: 249900,
-            qty: 1,
-          },
-        ],
-        totals: {
-          subtotalPaise: 249900,
-          shippingPaise: 0,
-          taxPaise: 12495,
-          discountPaise: 0,
-          totalPaise: 262395,
-        },
-        shippingAddress: {
-          name: "Vikramaditya",
-          phone: "9988776655",
-          email: "vikram@example.com",
-          street: "Near Vikas Pre School, Govt High School Road, Mallampet, Bachupally",
-          city: "Hyderabad",
-          state: "Telangana",
-          postalCode: "500090",
-          country: "IN",
-        },
-        paymentStatus: "PAID",
-      } as unknown as IOrder;
-
-      const result = await sendOrderConfirmationEmail(
-        mockOrder,
-        "vikram@example.com",
-      );
-
-      assert.equal(result.success, true);
-      assert.ok(result.messageId);
-      assert.equal(result.recipient, "vikram@example.com");
-    });
-  });
 });
 

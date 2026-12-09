@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/db";
-import { Order } from "@/models/Order";
+import { Order, type IOrder } from "@/models/Order";
 import { OrderIdParamSchema, UpdateOrderTrackingSchema } from "@/lib/validations/order";
+import mongoose from "mongoose";
+import { enqueueTrackingUpdateEmail } from "@/lib/email";
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -32,25 +34,42 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
   await connectDB();
   const { courierName, trackingNumber, trackingUrl, estimatedDeliveryAt } = parsed.data;
-  const order = await Order.findById(id);
+  const dbSession = await mongoose.startSession();
+  let order: IOrder | null = null;
+  try {
+    await dbSession.withTransaction(async () => {
+      const currentOrder = await Order.findById(id).session(dbSession);
+      if (!currentOrder) return;
+      order = currentOrder;
+      const updatedAt = new Date();
+      const trackingChanged =
+        currentOrder.trackingDetails?.courierName !== (courierName || undefined) ||
+        currentOrder.trackingDetails?.trackingNumber !== (trackingNumber || undefined) ||
+        currentOrder.trackingDetails?.trackingUrl !== (trackingUrl || undefined) ||
+        currentOrder.trackingDetails?.estimatedDeliveryAt?.toISOString().slice(0, 10) !== (estimatedDeliveryAt ? new Date(estimatedDeliveryAt).toISOString().slice(0, 10) : undefined);
+      currentOrder.set("trackingDetails", {
+        shippedAt: currentOrder.trackingDetails?.shippedAt,
+        deliveredAt: currentOrder.trackingDetails?.deliveredAt,
+        courierName: courierName || undefined,
+        trackingNumber: trackingNumber || undefined,
+        trackingUrl: trackingUrl || undefined,
+        estimatedDeliveryAt: estimatedDeliveryAt || undefined,
+        updatedAt,
+      });
+      const carrierUpdate = courierName ? `Courier updated: ${courierName}${trackingNumber ? ` (AWB: ${trackingNumber})` : ""}.` : "Shipment tracking details updated.";
+      currentOrder.timeline.push({
+        status: currentOrder.status,
+        note: carrierUpdate,
+        performedBy: session.user.name || session.user.email || "Admin",
+        timestamp: updatedAt,
+      });
+      await currentOrder.save({ session: dbSession });
+      order = currentOrder;
+      if (trackingChanged && (trackingNumber || courierName)) await enqueueTrackingUpdateEmail(currentOrder, dbSession);
+    });
+  } finally {
+    await dbSession.endSession();
+  }
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
-
-  order.set("trackingDetails", {
-    shippedAt: order.trackingDetails?.shippedAt,
-    deliveredAt: order.trackingDetails?.deliveredAt,
-    courierName: courierName || undefined,
-    trackingNumber: trackingNumber || undefined,
-    trackingUrl: trackingUrl || undefined,
-    estimatedDeliveryAt: estimatedDeliveryAt || undefined,
-    updatedAt: new Date(),
-  });
-  const carrierUpdate = courierName ? `Courier updated: ${courierName}${trackingNumber ? ` (AWB: ${trackingNumber})` : ""}.` : "Shipment tracking details updated.";
-  order.timeline.push({
-    status: order.status,
-    note: carrierUpdate,
-    performedBy: session.user.name || session.user.email || "Admin",
-    timestamp: new Date(),
-  });
-  await order.save();
   return NextResponse.json({ success: true, order });
 }

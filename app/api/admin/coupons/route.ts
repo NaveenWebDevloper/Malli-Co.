@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/db";
 import { Coupon } from "@/models/Coupon";
 import { CouponCreateSchema } from "@/lib/validations/discount";
+import { sendNewCouponBroadcastEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -126,6 +127,22 @@ export async function POST(req: NextRequest) {
     endsAt: data.endsAt,
     active: data.active,
   });
+
+  try {
+    await sendNewCouponBroadcastEmail({
+      couponId: created._id.toString(),
+      title: created.title,
+      code: created.code,
+      description: created.description,
+      kind: created.kind,
+      value: created.value,
+      startsAt: created.startsAt,
+      endsAt: created.endsAt,
+      active: created.active,
+    });
+  } catch (error) {
+    console.warn("Could not enqueue coupon offer emails:", error);
+  }
 
   return NextResponse.json(
     {

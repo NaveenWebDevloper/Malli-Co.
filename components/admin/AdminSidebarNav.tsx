@@ -18,6 +18,7 @@ import {
   IconLookbook,
   IconShipping,
   IconSettings,
+  IconMail,
 } from "./AdminIcons";
 
 interface NavItem {
@@ -37,6 +38,7 @@ const navItems: NavItem[] = [
   { name: "Brands", href: "/admin/brands", icon: IconBrands },
   { name: "Inventory", href: "/admin/inventory", icon: IconInventory },
   { name: "Orders", href: "/admin/orders", icon: IconOrders },
+  { name: "Email Delivery", href: "/admin/emails", icon: IconMail },
   { name: "Customers", href: "/admin/customers", icon: IconCustomers },
   { name: "Hero Lookbook", href: "/admin/hero", icon: IconLookbook },
   { name: "Shipping", href: "/admin/shipping", icon: IconShipping },

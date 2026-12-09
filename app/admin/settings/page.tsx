@@ -7,11 +7,14 @@ import {
   getStoreShippingSettings,
 } from "@/lib/settings";
 import { formatCurrency } from "@/lib/currency";
+import { getAdminEmailRecipients } from "@/lib/settings";
+import { AdminEmailSettingsForm } from "@/components/admin/AdminEmailSettingsForm";
 
 export default async function AdminSettingsPage() {
-  const [paymentSettings, shippingSettings] = await Promise.all([
+  const [paymentSettings, shippingSettings, adminEmailRecipients] = await Promise.all([
     getStorePaymentSettings(),
     getStoreShippingSettings(),
+    getAdminEmailRecipients(),
   ]);
   return (
     <div className="space-y-8">
@@ -29,6 +32,14 @@ export default async function AdminSettingsPage() {
 
       {/* Shipping Charges & Express Delivery */}
       <ShippingSettingsForm />
+
+      <AdminEmailSettingsForm initialRecipients={adminEmailRecipients} />
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+        <h2 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">Transactional email delivery</h2>
+        <p className="mt-2 max-w-3xl text-xs leading-5 text-neutral-500">SMTP credentials are configured as server environment variables. Review queued, delivered, and failed messages in the email delivery log.</p>
+        <Link href="/admin/emails" className="mt-4 inline-flex rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900">Open Email Delivery →</Link>
+      </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Hero Carousel Settings Card */}

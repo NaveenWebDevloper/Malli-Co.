@@ -34,6 +34,8 @@ export interface ICustomer extends Document {
   phone?: string;
   role: "CUSTOMER" | "ADMIN";
   addresses: IAddress[];
+  marketingConsent: boolean;
+  marketingConsentAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,12 +66,15 @@ const CustomerSchema = new Schema<ICustomer>(
       type: [AddressSchema],
       default: [],
     },
+    marketingConsent: { type: Boolean, default: false, index: true },
+    marketingConsentAt: { type: Date },
   },
   { timestamps: true },
 );
 
 // Explicit compound & sorting indexes (Rule 4)
 CustomerSchema.index({ role: 1, createdAt: -1 });
+CustomerSchema.index({ role: 1, marketingConsent: 1, createdAt: -1 });
 CustomerSchema.index({ createdAt: -1 });
 
 export const Customer: Model<ICustomer> =

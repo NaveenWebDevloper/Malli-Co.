@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
-import { Order } from "@/models/Order";
+import { Order, type IOrder } from "@/models/Order";
+import mongoose from "mongoose";
+import { enqueueUpiReviewEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -41,30 +43,35 @@ export async function POST(req: NextRequest) {
   const cleanUtr = utrNumber.toUpperCase();
 
   try {
-    const order = await Order.findOne({ orderNumber });
-    if (!order) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
-    }
+    const session = await mongoose.startSession();
+    let order: IOrder | null = null;
+    let earlyResponse: NextResponse | null = null;
+    try {
+      await session.withTransaction(async () => {
+    const currentOrder = await Order.findOne({ orderNumber }).session(session);
+    if (!currentOrder) return;
 
-    if (order.status === "CANCELLED") {
-      return NextResponse.json(
+    if (currentOrder.status === "CANCELLED") {
+      earlyResponse = NextResponse.json(
         { error: "This order has already been cancelled and cannot accept payment submissions." },
         { status: 400 },
       );
+      return;
     }
 
-    if (order.paymentStatus === "PAID") {
-      return NextResponse.json({
+    if (currentOrder.paymentStatus === "PAID") {
+      earlyResponse = NextResponse.json({
         success: true,
         alreadyPaid: true,
         message: "This order has already been verified and marked as PAID.",
-        orderNumber: order.orderNumber,
+        orderNumber: currentOrder.orderNumber,
       });
+      return;
     }
 
     // Update payment details with submitted UTR
-    order.paymentDetails = {
-      ...order.paymentDetails,
+    currentOrder.paymentDetails = {
+      ...currentOrder.paymentDetails,
       method: "MANUAL_UPI",
       upiTransactionId: cleanUtr,
       upiSubmittedAt: new Date(),
@@ -72,22 +79,32 @@ export async function POST(req: NextRequest) {
     };
 
     // Give admin 48 hours to verify the submitted UTR before any hold expiry
-    order.expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+    currentOrder.expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
     // Record timeline entry
-    order.timeline.push({
+    currentOrder.timeline.push({
       status: "PENDING",
       note: `Customer submitted UPI payment reference / UTR: ${cleanUtr}`,
       performedBy: "Customer",
       timestamp: new Date(),
     });
 
-    await order.save();
+    await currentOrder.save({ session });
+    order = currentOrder;
+    await enqueueUpiReviewEmail(currentOrder, session);
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    if (earlyResponse) return earlyResponse;
+    const savedOrder = order as IOrder | null;
+    if (!savedOrder) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
     return NextResponse.json({
       success: true,
       message: "Payment reference submitted successfully. Our concierge will verify your payment shortly.",
-      orderNumber: order.orderNumber,
+      orderNumber: savedOrder.orderNumber,
       utrNumber: cleanUtr,
     });
   } catch (err) {

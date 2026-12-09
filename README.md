@@ -109,3 +109,9 @@ Refer to [AGENTS.md](./AGENTS.md) for mandatory rules governing this workspace:
 4. **Validation**: Validate all inputs with Zod schemas on the server before database operations.
 5. **Admin Access**: All `/admin` pages and `/api/admin/*` endpoints strictly require the `ADMIN` role.
 6. **3D Component Isolation**: 3D code lives strictly in `components/three/`, loaded dynamically with `{ ssr: false }`, and must supply a non-3D fallback.
+
+### Email delivery
+
+Customer and admin email is queued in MongoDB and sent by the protected `/api/cron/email-outbox` worker. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAILS`, and `NEXT_PUBLIC_APP_URL` in local/Vercel server environment settings. Do not prefix SMTP credentials with `NEXT_PUBLIC_`. The email delivery log is available at `/admin/emails`.
+
+Promotional broadcasts are sent only to customers who opted in during account registration. Customers can unsubscribe from offer mail while continuing to receive transactional order and delivery updates. The five-minute worker schedule requires a Vercel plan with frequent Cron support; Vercel Hobby Cron is limited to daily execution.
